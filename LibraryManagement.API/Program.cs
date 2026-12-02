@@ -1,4 +1,5 @@
 using LibraryManagement.API.Endpoints;
+using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,8 +8,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
-
-var t = 0;
+builder.Services.AddControllers();
+builder.Services.AddRouting(options =>
+    {
+        options.LowercaseUrls = true;
+    });
 
 var app = builder.Build();
 app.MapCategoryEndpoints();
@@ -21,7 +25,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
+app.MapControllers();
 
 
 app.Run();
