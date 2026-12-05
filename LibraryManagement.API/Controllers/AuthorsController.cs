@@ -1,123 +1,111 @@
-﻿using LibraryManagement.API.Entities;
+﻿using LibraryManagement.API.DataAccess;
+using LibraryManagement.API.DTOs.Authors;
+using LibraryManagement.API.Entities;
+using LibraryManagement.API.Mapping;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
-namespace LibraryManagement.API.Controllers
+namespace LibraryManagement.API.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class AuthorsController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class AuthorsController : ControllerBase
+    private readonly LibraryDbContext _dbContext;
+    private readonly AuthorMapper mapper;
+
+    public AuthorsController(LibraryDbContext dbContext, AuthorMapper authorMapper)
     {
-        public static readonly List<Author> _authors =
-        [
-            new Author { Id = 1, FirstName = "Jane", LastName = "Austen", YearOfBirth = 1775 },
-            new Author { Id = 2, FirstName = "George", LastName = "Orwell", YearOfBirth = 1903 },
-            new Author { Id = 3, FirstName = "Mary", LastName = "Shelley", YearOfBirth = 1797 }
-        ];
+        _dbContext = dbContext;
+        mapper = authorMapper;
+    }
 
-        [HttpGet("{id:int}")]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(Author), StatusCodes.Status200OK)]
-        public async Task<ActionResult<Author>> GetById(int id)
+    [HttpGet("{id:int}")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ReadAuthorDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ReadAuthorDto>> GetById(int id)
+    {
+        var author = await _dbContext.Authors.FirstOrDefaultAsync(a => a.Id == id);
+        if (author is null)
         {
-            var author = _authors.FirstOrDefault(a => a.Id == id);
-            if (author is null)
-            {
-                return Problem(
-                    detail: $"An author with ID {id} was not found.",
-                    statusCode: StatusCodes.Status404NotFound
-                );
-            }
-
-            return Ok(author);
+            return Problem(
+                detail: $"An author with ID {id} was not found.",
+                statusCode: StatusCodes.Status404NotFound
+            );
         }
 
-        [HttpGet]
-        [ProducesResponseType(typeof(List<Author>), StatusCodes.Status200OK)]
-        public async Task<ActionResult<List<Author>>> GetAll()
+        return Ok(mapper.ToReadDto(author));
+    }
+
+    [HttpGet]
+    [ProducesResponseType(typeof(List<ReadAuthorDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<ReadAuthorDto>>> GetAll()
+    {
+        var authors = await _dbContext.Authors.ToListAsync();
+        return Ok(authors.Select(mapper.ToReadDto).ToList());
+    }
+
+    [HttpPost]
+    [ProducesResponseType(typeof(ReadAuthorDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<ReadAuthorDto>> Create(CreateAuthorDto authorDto)
+    {
+        if (string.IsNullOrWhiteSpace(authorDto.FirstName) ||
+            string.IsNullOrWhiteSpace(authorDto.LastName))
         {
-            return Ok(_authors);
+            return Problem(
+                detail: "Author's first name and last name cannot be empty.",
+                statusCode: StatusCodes.Status400BadRequest);
         }
 
-        [HttpPost]
-        [ProducesResponseType(typeof(Author), StatusCodes.Status201Created)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-        public async Task<ActionResult> Create(Author author)
+        var author = mapper.ToEntity(authorDto);
+
+        _dbContext.Authors.Add(author);
+        await _dbContext.SaveChangesAsync();
+
+        var readDto = mapper.ToReadDto(author);
+        return CreatedAtAction(nameof(GetById), new { id = author.Id }, readDto);
+    }
+
+    [HttpPut("{id:int}")]
+    [ProducesResponseType(typeof(ReadAuthorDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ReadAuthorDto>> Update(int id, UpdateAuthorDto authorDto)
+    {
+        var existingAuthor = await _dbContext.Authors.FindAsync(id);
+
+        if (existingAuthor is null)
         {
-            if (string.IsNullOrEmpty(author.FirstName) || 
-                string.IsNullOrEmpty(author.LastName))
-            {
-                return Problem(
-                   detail: $"AAuthor FN and LN cannot be empty",
-                   statusCode: StatusCodes.Status400BadRequest
-               );
-            }
-
-            if (_authors.Any(a => a.Id == author.Id)) 
-            {
-                return Problem(
-                    detail: $"An author with ID {author.Id} already exists.",
-                    statusCode: StatusCodes.Status409Conflict
-                );
-            }
-
-            _authors.Add(author);
-
-            return CreatedAtAction(
-                nameof(GetById), 
-                new { id = author.Id },
-                author);
+            return Problem(
+                detail: $"An author with Id {id} has not been found.",
+                statusCode: StatusCodes.Status404NotFound);
         }
 
-        [HttpPut("{id:int}")]
-        [ProducesResponseType(typeof(Author), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-        public async Task<ActionResult<Author>> Update(int id, Author author)
+        mapper.UpdateEntity(authorDto, existingAuthor);
+
+        await _dbContext.SaveChangesAsync();
+
+        return Ok(mapper.ToReadDto(existingAuthor));
+    }
+
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> Delete(int id)
+    {
+        var authorToBeDeleted = await _dbContext.Authors.FindAsync(id);
+
+        if (authorToBeDeleted is null)
         {
-            if (string.IsNullOrWhiteSpace(author.FirstName) ||
-                string.IsNullOrWhiteSpace(author.LastName))
-            {
-                return Problem(
-                    detail: "Author's first name and last name cannot be empty.",
-                    statusCode: StatusCodes.Status400BadRequest);
-            }
-
-            var existingAuthor = _authors.FirstOrDefault(author => author.Id == id);
-
-            if (existingAuthor is null)
-            {
-                return Problem(
-                    detail: $"An author with Id {id} has not been found.",
-                    statusCode: StatusCodes.Status404NotFound);
-            }
-
-            existingAuthor.FirstName = author.FirstName;
-            existingAuthor.LastName = author.LastName;
-            existingAuthor.YearOfBirth = author.YearOfBirth;
-
-            return Ok(existingAuthor);
+            return Problem(
+                detail: $"An author with Id {id} has not been found.",
+                statusCode: StatusCodes.Status404NotFound);
         }
 
-        [HttpDelete("{id:int}")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-        public async Task<ActionResult> Delete(int id)
-        {
-            var authorToBeDeleted = _authors.FirstOrDefault(
-                author => author.Id == id);
+        _dbContext.Authors.Remove(authorToBeDeleted);
+        await _dbContext.SaveChangesAsync();
 
-            if (authorToBeDeleted is null)
-            {
-                return Problem(
-                    detail: $"An author with Id {id} has not been found.",
-                    statusCode: StatusCodes.Status404NotFound);
-            }
-
-            _authors.Remove(authorToBeDeleted);
-
-            return NoContent();
-        }
-
+        return NoContent();
     }
 }
