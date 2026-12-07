@@ -1,12 +1,14 @@
 ﻿using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Authors;
 using LibraryManagement.API.Entities;
+using LibraryManagement.API.Filters;
 using LibraryManagement.API.Mapping;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace LibraryManagement.API.Controllers;
 
+[ServiceFilter(typeof(LogActionFilter))]
 [ApiController]
 [Route("api/[controller]")]
 public class AuthorsController : ControllerBase
