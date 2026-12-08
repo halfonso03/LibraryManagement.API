@@ -1,4 +1,3 @@
-using LibraryManagement.API.DTOs.Authors;
 using System.ComponentModel.DataAnnotations;
 
 namespace LibraryManagement.API.DTOs.Books
@@ -49,7 +48,8 @@ namespace LibraryManagement.API.DTOs.Books
         public required string Title { get; init; }
         public required int TotalCopies { get; init; }
         public required int AvailableCopies { get; init; }
-        public string CategoryName { get; init; } = null!;
+        public required int CategoryId { get; init; }
+        public required string CategoryName { get; init; }
         public ICollection<BookAuthorDto> Authors { get; init; } = [];
     }
 

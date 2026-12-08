@@ -99,16 +99,26 @@ public class AuthorsController : ControllerBase
 
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult> Delete(int id)
     {
-        var authorToBeDeleted = await _dbContext.Authors.FindAsync(id);
+        var authorToBeDeleted = await _dbContext.Authors
+                        .Include(x => x.Books)
+                        .FirstOrDefaultAsync(x => x.Id == id);
+
 
         if (authorToBeDeleted is null)
         {
             return Problem(
                 detail: $"An author with Id {id} has not been found.",
                 statusCode: StatusCodes.Status404NotFound);
+        }
+        if (authorToBeDeleted.Books.Any())
+        {
+            return Problem(
+                detail: $"Cannot delete author with Id {id} because they have associated books.",
+                statusCode: StatusCodes.Status409Conflict);
         }
 
         _dbContext.Authors.Remove(authorToBeDeleted);

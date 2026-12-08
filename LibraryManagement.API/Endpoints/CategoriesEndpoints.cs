@@ -41,8 +41,8 @@ public static class CategoriesEndpoints
 
         group.MapDelete("/{id:int}", Delete)
                 .Produces(StatusCodes.Status204NoContent)
-                .ProducesProblem(StatusCodes.Status404NotFound);
-
+                .ProducesProblem(StatusCodes.Status404NotFound)
+                .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
 
@@ -99,7 +99,9 @@ public static class CategoriesEndpoints
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete (int id, LibraryDbContext dbContext)
     {
-        var categoryToDelete = await dbContext.Categories.FindAsync(id);
+        var categoryToDelete = await dbContext.Categories
+                    .FindAsync(id);
+
         if (categoryToDelete is null)
         {
             return TypedResults.Problem(
@@ -107,7 +109,15 @@ public static class CategoriesEndpoints
                 statusCode: StatusCodes.Status404NotFound);
         }
 
-       dbContext.Categories.Remove(categoryToDelete);
+        var hasBooks = await dbContext.Books.AnyAsync(b => b.CategoryId == id);
+        if (hasBooks)
+        {
+            return TypedResults.Problem(
+                detail: $"Cannot delete category with id {id} because it has associated books.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        dbContext.Categories.Remove(categoryToDelete);
 
         return TypedResults.NoContent();
     }

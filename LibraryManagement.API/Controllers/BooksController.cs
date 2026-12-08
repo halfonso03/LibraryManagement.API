@@ -69,9 +69,11 @@ public class BooksController : ControllerBase
             );
         }
 
-        var authors = await _dbContext.Authors.Where(a => bookDto.AuthorIds.Contains(a.Id)).ToListAsync();
+        var uniqueAuthorsIds = bookDto.AuthorIds.Distinct().ToList();
+        var authors = await _dbContext.Authors
+                .Where(a => uniqueAuthorsIds.Contains(a.Id)).ToListAsync();
 
-        if (authors.Count != bookDto.AuthorIds.Count)
+        if (authors.Count != uniqueAuthorsIds.Count)
         {
             return Problem(
                 detail: "One or more author IDs provided are invalid.",
@@ -98,6 +100,17 @@ public class BooksController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ReadBookDto>> Update(int id, UpdateBookDto updateBookDto)
     {
+        var existingBook = await _dbContext.Books
+                              .Include(b => b.Authors)
+                              .FirstOrDefaultAsync(b => b.Id == id);
+
+        if (existingBook is null)
+        {
+            return Problem(
+                detail: $"A book with Id {id} has not been found.",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+
         var category = await _dbContext.Categories.FirstOrDefaultAsync(
                 category => category.Id == updateBookDto.CategoryId);
 
@@ -108,10 +121,12 @@ public class BooksController : ControllerBase
                 statusCode: StatusCodes.Status400BadRequest
             );
         }
+        
+        var uniqueAuthorsIds = updateBookDto.AuthorIds.Distinct().ToList();
+        var authors = await _dbContext.Authors
+                .Where(a => uniqueAuthorsIds.Contains(a.Id)).ToListAsync();
 
-        var authors = await _dbContext.Authors.Where(a => updateBookDto.AuthorIds.Contains(a.Id)).ToListAsync();
-
-        if (authors.Count != updateBookDto.AuthorIds.Count)
+        if (authors.Count != uniqueAuthorsIds.Count)
         {
             return Problem(
                 detail: "One or more author IDs provided are invalid.",
@@ -119,23 +134,13 @@ public class BooksController : ControllerBase
             );
         }
 
-
-
-        var existingBook = await _dbContext.Books
-                                    .Include(b => b.Authors)
-                                    .FirstOrDefaultAsync(b => b.Id == id);
-
-        if (existingBook is null)
-        {
-            return Problem(
-                detail: $"A book with Id {id} has not been found.",
-                statusCode: StatusCodes.Status404NotFound);
-        }
-
-        UpdateAvailableCopies(updateBookDto, existingBook);
+        var totalCopiesBeforeEntityUpdate = existingBook.TotalCopies;
+        UpdateAvailableCopies(
+            totalCopiesBeforeEntityUpdate,
+            updateBookDto, 
+            existingBook);
 
         mapper.UpdateEntity(updateBookDto, existingBook);
-
         existingBook.Category = category;
         existingBook.Authors = authors;
 
@@ -144,9 +149,11 @@ public class BooksController : ControllerBase
         return Ok(mapper.ToReadDto(existingBook));
     }
 
-    private static void UpdateAvailableCopies(UpdateBookDto updateBookDto, Book existingBook)
+    private static void UpdateAvailableCopies(
+        int oldTotalCopies, 
+        UpdateBookDto updateBookDto, 
+        Book existingBook)
     {
-        var oldTotalCopies = existingBook.TotalCopies;
         var newTotalCopies = updateBookDto.TotalCopies;
         var totalCopiesDelta = newTotalCopies - oldTotalCopies;
 
