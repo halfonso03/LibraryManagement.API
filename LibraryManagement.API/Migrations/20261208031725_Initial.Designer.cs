@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace LibraryManagement.API.Migrations
 {
     [DbContext(typeof(LibraryDbContext))]
-    [Migration("20261207200031_AddBook")]
-    partial class AddBook
+    [Migration("20261208031725_Initial")]
+    partial class Initial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

@@ -7,6 +7,8 @@ namespace LibraryManagement.API.Mapping;
 [Mapper]
 public partial class AuthorMapper
 {
+    public partial ReadAuthorDetailDto ToReadDetailDto(Author source);
+
     public partial ReadAuthorDto ToReadDto(Author source);
 
     [MapperIgnoreTarget(nameof(Author.Id))]

@@ -24,10 +24,13 @@ public class AuthorsController : ControllerBase
 
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ReadAuthorDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<ReadAuthorDto>> GetById(int id)
+    [ProducesResponseType(typeof(ReadAuthorDetailDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ReadAuthorDetailDto>> GetById(int id)
     {
-        var author = await _dbContext.Authors.FirstOrDefaultAsync(a => a.Id == id);
+        var author = await _dbContext.Authors
+                .Include(a => a.Books)
+                .FirstOrDefaultAsync(a => a.Id == id);
+
         if (author is null)
         {
             return Problem(
@@ -36,21 +39,22 @@ public class AuthorsController : ControllerBase
             );
         }
 
-        return Ok(mapper.ToReadDto(author));
+        return Ok(mapper.ToReadDetailDto(author));
     }
 
     [HttpGet]
     [ProducesResponseType(typeof(List<ReadAuthorDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<ReadAuthorDto>>> GetAll()
     {
-        var authors = await _dbContext.Authors.ToListAsync();
+        var authors = await _dbContext.Authors
+                                .ToListAsync();
         return Ok(authors.Select(mapper.ToReadDto).ToList());
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(ReadAuthorDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ReadAuthorDetailDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<ReadAuthorDto>> Create(CreateAuthorDto authorDto)
+    public async Task<ActionResult<ReadAuthorDetailDto>> Create(CreateAuthorDto authorDto)
     {
         if (string.IsNullOrWhiteSpace(authorDto.FirstName) ||
             string.IsNullOrWhiteSpace(authorDto.LastName))
@@ -65,17 +69,19 @@ public class AuthorsController : ControllerBase
         _dbContext.Authors.Add(author);
         await _dbContext.SaveChangesAsync();
 
-        var readDto = mapper.ToReadDto(author);
+        var readDto = mapper.ToReadDetailDto(author);
         return CreatedAtAction(nameof(GetById), new { id = author.Id }, readDto);
     }
 
     [HttpPut("{id:int}")]
-    [ProducesResponseType(typeof(ReadAuthorDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ReadAuthorDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ReadAuthorDto>> Update(int id, UpdateAuthorDto authorDto)
+    public async Task<ActionResult<ReadAuthorDetailDto>> Update(int id, UpdateAuthorDto authorDto)
     {
-        var existingAuthor = await _dbContext.Authors.FindAsync(id);
+        var existingAuthor = await _dbContext.Authors
+                        .Include(x => x.Books)
+                        .FirstOrDefaultAsync(x => x.Id == id);
 
         if (existingAuthor is null)
         {
@@ -88,7 +94,7 @@ public class AuthorsController : ControllerBase
 
         await _dbContext.SaveChangesAsync();
 
-        return Ok(mapper.ToReadDto(existingAuthor));
+        return Ok(mapper.ToReadDetailDto(existingAuthor));
     }
 
     [HttpDelete("{id:int}")]

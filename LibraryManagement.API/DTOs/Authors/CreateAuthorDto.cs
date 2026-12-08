@@ -1,3 +1,4 @@
+using LibraryManagement.API.DTOs.Books;
 using System.ComponentModel.DataAnnotations;
 
 namespace LibraryManagement.API.DTOs.Authors
@@ -30,11 +31,27 @@ namespace LibraryManagement.API.DTOs.Authors
         public int? YearOfBirth { get; init; }
     }
 
+    public record ReadAuthorDetailDto
+    {
+        public required int Id { get; init; }
+        public required string FirstName { get; init; }
+        public required string LastName { get; init; }
+        public int? YearOfBirth { get; init; }
+        public ICollection<AuthorBookDto> Books { get; init; } = [];
+    }
+
     public record ReadAuthorDto
     {
         public required int Id { get; init; }
         public required string FirstName { get; init; }
-        public  string LastName { get; init; }
+        public required string LastName { get; init; }
         public int? YearOfBirth { get; init; }
+    }
+
+    public class AuthorBookDto
+    {
+        public required int Id { get; init; }
+        public required string Title { get; init; }
+
     }
 }
