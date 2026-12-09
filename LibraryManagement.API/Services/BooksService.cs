@@ -2,6 +2,7 @@
 using LibraryManagement.API.CustomResults;
 using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Books;
+using LibraryManagement.API.Entities;
 using LibraryManagement.API.Errors;
 using LibraryManagement.API.Mapping;
 using LibraryManagement.API.RequestParameters;
@@ -31,7 +32,9 @@ namespace LibraryManagement.API.Services
             return mapper.ToReadDto(book);
         }
 
-        public async Task<ErrorOr<ReadBookDto>> UpdateAsync(int id, UpdateBookDto updateDto)
+        public async Task<ErrorOr<ReadBookDto>> UpdateAsync(
+            int id, 
+            UpdateBookDto updateDto)
         {
             var existingBook = await dbContext.Books
                 .Include(book => book.Authors)
@@ -60,8 +63,11 @@ namespace LibraryManagement.API.Services
                 return BookErrors.AuthorsNotFound();
             }
 
-            var totalCopiesDelta = updateDto.TotalCopies - existingBook.TotalCopies;
-            existingBook.AvailableCopies += totalCopiesDelta;
+            var totalCopiesBeforeEntityUpdate = updateDto.TotalCopies;
+            UpdateAvailableCopies(
+                totalCopiesBeforeEntityUpdate,
+                updateDto.TotalCopies,
+                existingBook);
 
             mapper.UpdateEntity(updateDto, existingBook);
             existingBook.Category = category;
@@ -70,6 +76,26 @@ namespace LibraryManagement.API.Services
             await dbContext.SaveChangesAsync();
 
             return mapper.ToReadDto(existingBook);
+        }
+
+        private static void UpdateAvailableCopies(
+                                int oldTotalCopies,
+                                int newTotalCopies,
+                                Book existingBook)
+        {
+            var totalCopiesDelta = newTotalCopies - oldTotalCopies;
+
+            if (totalCopiesDelta > 0)
+            {
+                existingBook.AvailableCopies += totalCopiesDelta;
+            }
+            else if (totalCopiesDelta < 0)
+            {
+                // TODO: once Loans are implemented, add a check here to ensure
+                // that TotalCopies cannot be reduced below the number of active loans
+
+                existingBook.AvailableCopies += totalCopiesDelta;
+            }
         }
 
         public async Task<ErrorOr<PagedResults<ReadBookDto>>> GetAllAsync(
@@ -154,6 +180,19 @@ namespace LibraryManagement.API.Services
             await dbContext.SaveChangesAsync();
 
             return  mapper.ToReadDto(book);
+        }
+    
+        public async Task<ErrorOr<Deleted>> DeleteAsync(int id)
+        {
+            var book = await dbContext.Books.FindAsync(id);
+            if (book is null)
+            {
+                return BookErrors.BookNotFound(id);
+            }
+
+            dbContext.Books.Remove(book);
+            await dbContext.SaveChangesAsync();
+            return Result.Deleted;
         }
     }
 }

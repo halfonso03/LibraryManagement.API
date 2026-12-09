@@ -12,24 +12,15 @@ namespace LibraryManagement.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class BooksController : WebApi
+public class BooksController(IBookService bookService) : WebApi
 {
-
-    private readonly LibraryDbContext _dbContext;
-    private readonly IBookService _bookService;
-
-    public BooksController(LibraryDbContext dbContext, IBookService bookService)
-    {
-        _dbContext = dbContext;
-        _bookService = bookService;
-    }
 
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ReadBookDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<ReadBookDto>> GetById(int id)
     {
-        var result = await _bookService.GetByIdAsync(id);
+        var result = await bookService.GetByIdAsync(id);
 
         if (result.IsError)
         {
@@ -47,7 +38,7 @@ public class BooksController : WebApi
         [FromQuery] SortingParameters<BookSortBy> sortingParameters
     )
     {
-        var result = await _bookService.GetAllAsync(
+        var result = await bookService.GetAllAsync(
             pagination, 
             filteringParameters, 
             sortingParameters); 
@@ -69,7 +60,7 @@ public class BooksController : WebApi
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ReadBookDto>> Create(CreateBookDto bookDto)
     {
-        var result = await _bookService.CreateAsync(bookDto);
+        var result = await bookService.CreateAsync(bookDto);
 
         if (result.IsError)
         {
@@ -85,7 +76,7 @@ public class BooksController : WebApi
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ReadBookDto>> Update(int id, UpdateBookDto updateBookDto)
     {
-        var result = await _bookService.UpdateAsync(id, updateBookDto);
+        var result = await bookService.UpdateAsync(id, updateBookDto);
 
         if (result.IsError)
         {
@@ -100,17 +91,12 @@ public class BooksController : WebApi
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult> Delete(int id)
     {
-        var bookToBeDeleted = await _dbContext.Books.FindAsync(id);
+        var result = await bookService.DeleteAsync(id);
 
-        if (bookToBeDeleted is null)
+        if (result.IsError)
         {
-            return Problem(
-                detail: $"A book with Id {id} has not been found.",
-                statusCode: StatusCodes.Status404NotFound);
+            return Problem(result.FirstError);
         }
-
-        _dbContext.Books.Remove(bookToBeDeleted);
-        await _dbContext.SaveChangesAsync();
 
         return NoContent();
     }

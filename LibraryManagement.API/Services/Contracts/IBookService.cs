@@ -12,5 +12,6 @@ namespace LibraryManagement.API.Services.Contracts
         Task<ErrorOr<ReadBookDto>> UpdateAsync(int id, UpdateBookDto updateDto);
         Task<ErrorOr<ReadBookDto>> CreateAsync(CreateBookDto createDto);
         Task<ErrorOr<PagedResults<ReadBookDto>>> GetAllAsync(PaginationParameters pagination, BookFilteringParameters filteringParameters, SortingParameters<BookSortBy> sortingParameters);
+        Task<ErrorOr<Deleted>> DeleteAsync(int id);
     }
 }
