@@ -8,6 +8,8 @@ namespace LibraryManagement.API.Services.Contracts
 {
     public interface IBookService
     {
+        Task<ErrorOr<ReadBookDto>> GetByIdAsync(int id);
+        Task<ErrorOr<ReadBookDto>> UpdateAsync(int id, UpdateBookDto updateDto);
         Task<ErrorOr<ReadBookDto>> CreateAsync(CreateBookDto createDto);
         Task<ErrorOr<PagedResults<ReadBookDto>>> GetAllAsync(PaginationParameters pagination, BookFilteringParameters filteringParameters, SortingParameters<BookSortBy> sortingParameters);
     }

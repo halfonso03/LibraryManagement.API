@@ -1,9 +1,6 @@
-﻿using ErrorOr;
-using LibraryManagement.API.DataAccess;
+﻿using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Books;
-using LibraryManagement.API.Entities;
 using LibraryManagement.API.Filters;
-using LibraryManagement.API.Mapping;
 using LibraryManagement.API.RequestParameters;
 using LibraryManagement.API.RequestParameters.Enums;
 using LibraryManagement.API.Services.Contracts;
@@ -19,14 +16,11 @@ public class BooksController : WebApi
 {
 
     private readonly LibraryDbContext _dbContext;
-    private readonly BookMapper mapper;
-
     private readonly IBookService _bookService;
 
-    public BooksController(LibraryDbContext dbContext, BookMapper bookMapper, IBookService bookService)
+    public BooksController(LibraryDbContext dbContext, IBookService bookService)
     {
         _dbContext = dbContext;
-        mapper = bookMapper;
         _bookService = bookService;
     }
 
@@ -35,19 +29,14 @@ public class BooksController : WebApi
     [ProducesResponseType(typeof(ReadBookDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<ReadBookDto>> GetById(int id)
     {
-        var book = await _dbContext.Books
-            .Include(x => x.Category)
-            .Include(x => x.Authors)
-            .FirstOrDefaultAsync(a => a.Id == id);
-        if (book is null)
+        var result = await _bookService.GetByIdAsync(id);
+
+        if (result.IsError)
         {
-            return Problem(
-                detail: $"A book with ID {id} was not found.",
-                statusCode: StatusCodes.Status404NotFound
-            );
+            return Problem(result.FirstError);
         }
 
-        return Ok(mapper.ToReadDto(book));
+        return Ok(result.Value);
     }
 
     [HttpGet]
@@ -96,81 +85,14 @@ public class BooksController : WebApi
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ReadBookDto>> Update(int id, UpdateBookDto updateBookDto)
     {
-        var existingBook = await _dbContext.Books
-                              .Include(b => b.Authors)
-                              .FirstOrDefaultAsync(b => b.Id == id);
+        var result = await _bookService.UpdateAsync(id, updateBookDto);
 
-        if (existingBook is null)
+        if (result.IsError)
         {
-            return Problem(
-                detail: $"A book with Id {id} has not been found.",
-                statusCode: StatusCodes.Status404NotFound);
+            return Problem(result.FirstError);
         }
 
-        var category = await _dbContext.Categories.FirstOrDefaultAsync(
-                category => category.Id == updateBookDto.CategoryId);
-
-        if (category is null)
-        {
-            return Problem(
-                detail: "Invalid category ID provided.",
-                statusCode: StatusCodes.Status400BadRequest
-            );
-        }
-        
-        var uniqueAuthorsIds = updateBookDto.AuthorIds.Distinct().ToList();
-        var authors = await _dbContext.Authors
-                .Where(a => uniqueAuthorsIds.Contains(a.Id)).ToListAsync();
-
-        if (authors.Count != uniqueAuthorsIds.Count)
-        {
-            return Problem(
-                detail: "One or more author IDs provided are invalid.",
-                statusCode: StatusCodes.Status400BadRequest
-            );
-        }
-
-        var totalCopiesBeforeEntityUpdate = existingBook.TotalCopies;
-        UpdateAvailableCopies(
-            totalCopiesBeforeEntityUpdate,
-            updateBookDto, 
-            existingBook);
-
-        mapper.UpdateEntity(updateBookDto, existingBook);
-        existingBook.Category = category;
-        existingBook.Authors = authors;
-
-        await _dbContext.SaveChangesAsync();
-
-        return Ok(mapper.ToReadDto(existingBook));
-    }
-
-    private static void UpdateAvailableCopies(
-        int oldTotalCopies, 
-        UpdateBookDto updateBookDto, 
-        Book existingBook)
-    {
-        var newTotalCopies = updateBookDto.TotalCopies;
-        var totalCopiesDelta = newTotalCopies - oldTotalCopies;
-
-        if (totalCopiesDelta > 0)
-        {
-            existingBook.AvailableCopies += totalCopiesDelta;
-        }
-        else if (totalCopiesDelta < 0)
-        {
-            existingBook.AvailableCopies += totalCopiesDelta;
-            //var availableCopies = existingBook.AvailableCopies;
-            //var totalCopiesRemoved = -totalCopiesAdded;
-            //if (availableCopies < totalCopiesRemoved)
-            //{
-            //    return Problem(
-            //        detail: "Cannot reduce TotalCopies below the number of currently borrowed copies.",
-            //        statusCode: StatusCodes.Status400BadRequest
-            //    );
-            //}
-            //existingBook.AvailableCopies -= totalCopiesRemoved;
-        }
+        return Ok(result.Value);
     }
 
     [HttpDelete("{id:int}")]

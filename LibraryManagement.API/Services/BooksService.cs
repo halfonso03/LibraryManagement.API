@@ -16,6 +16,62 @@ namespace LibraryManagement.API.Services
         BookMapper mapper) : IBookService
     {
 
+        public async Task<ErrorOr<ReadBookDto>> GetByIdAsync(int id)
+        {
+            var book = await dbContext.Books
+                .Include(x => x.Category)
+                .Include(x => x.Authors)
+                .FirstOrDefaultAsync(book => book.Id == id);
+
+            if (book is null)
+            {
+                return BookErrors.BookNotFound(id);
+            }
+
+            return mapper.ToReadDto(book);
+        }
+
+        public async Task<ErrorOr<ReadBookDto>> UpdateAsync(int id, UpdateBookDto updateDto)
+        {
+            var existingBook = await dbContext.Books
+                .Include(book => book.Authors)
+                .FirstOrDefaultAsync(book => book.Id == id);
+
+            if (existingBook is null)
+            {
+                return BookErrors.BookNotFoundForUpdate(id);
+            }
+
+            var category = await dbContext.Categories.FirstOrDefaultAsync(
+                category => category.Id == updateDto.CategoryId);
+
+            if (category is null)
+            {
+                return BookErrors.InvalidCategory();
+            }
+
+            var uniqueAuthorIds = updateDto.AuthorIds.Distinct().ToList();
+            var authors = await dbContext.Authors
+                .Where(author => uniqueAuthorIds.Contains(author.Id))
+                .ToListAsync();
+
+            if (authors.Count != uniqueAuthorIds.Count)
+            {
+                return BookErrors.AuthorsNotFound();
+            }
+
+            var totalCopiesDelta = updateDto.TotalCopies - existingBook.TotalCopies;
+            existingBook.AvailableCopies += totalCopiesDelta;
+
+            mapper.UpdateEntity(updateDto, existingBook);
+            existingBook.Category = category;
+            existingBook.Authors = authors;
+
+            await dbContext.SaveChangesAsync();
+
+            return mapper.ToReadDto(existingBook);
+        }
+
         public async Task<ErrorOr<PagedResults<ReadBookDto>>> GetAllAsync(
             PaginationParameters pagination,
             BookFilteringParameters filteringParameters,
