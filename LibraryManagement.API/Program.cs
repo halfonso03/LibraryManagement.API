@@ -6,6 +6,8 @@ using LibraryManagement.API.Endpoints;
 using LibraryManagement.API.Filters;
 using LibraryManagement.API.Mapping;
 using LibraryManagement.API.Middleware;
+using LibraryManagement.API.Services;
+using LibraryManagement.API.Services.Contracts;
 using LibraryManagement.API.Validators.Categories;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -28,6 +30,7 @@ builder.Services.AddScoped<IValidator<UpdateCategoryDto>, UpdateCategoryDtoValid
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddScoped<LogActionFilter>();
+builder.Services.AddScoped<IBookService, BooksService>();
 
 var app = builder.Build();
 

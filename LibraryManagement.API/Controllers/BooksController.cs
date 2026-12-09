@@ -1,9 +1,12 @@
-﻿using LibraryManagement.API.DataAccess;
+﻿using ErrorOr;
+using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Books;
 using LibraryManagement.API.Entities;
 using LibraryManagement.API.Filters;
 using LibraryManagement.API.Mapping;
 using LibraryManagement.API.RequestParameters;
+using LibraryManagement.API.RequestParameters.Enums;
+using LibraryManagement.API.Services.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -12,16 +15,19 @@ namespace LibraryManagement.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class BooksController : ControllerBase
+public class BooksController : WebApi
 {
 
     private readonly LibraryDbContext _dbContext;
     private readonly BookMapper mapper;
 
-    public BooksController(LibraryDbContext dbContext, BookMapper bookMapper)
+    private readonly IBookService _bookService;
+
+    public BooksController(LibraryDbContext dbContext, BookMapper bookMapper, IBookService bookService)
     {
         _dbContext = dbContext;
         mapper = bookMapper;
+        _bookService = bookService;
     }
 
     [HttpGet("{id:int}")]
@@ -47,44 +53,26 @@ public class BooksController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(List<ReadBookDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<ReadBookDto>>> GetAll(
-      [FromQuery] PaginationParameters pagination,
-      [FromQuery] BookFilteringParameters filteringParameters)
+        [FromQuery] PaginationParameters pagination,
+        [FromQuery] BookFilteringParameters filteringParameters,
+        [FromQuery] SortingParameters<BookSortBy> sortingParameters
+    )
     {
+        var result = await _bookService.GetAllAsync(
+            pagination, 
+            filteringParameters, 
+            sortingParameters); 
+
+        if (result.IsError)
+        {
+            var error = Problem(result.FirstError);
+        }
+
+        Response.Headers.Append("X-Total-Count", result.Value.TotalCount.ToString());
+        Response.Headers.Append("X-Total-Pages", result.Value.TotalPages.ToString());
+
+        return Ok(result.Value.Items);
     
-        var query = _dbContext.Books
-            .Include(x => x.Category)
-            .Include(x => x.Authors)
-            .AsQueryable(); 
-
-        if (filteringParameters.Title is not null)
-        {
-            query = query.Where(b => b.Title.Contains(filteringParameters.Title));
-        }
-
-
-        if (filteringParameters.AuthorId is not null)
-        {
-            query = query.Where(b => b.Authors.Any(a => a.Id == filteringParameters.AuthorId));
-        }
-
-        if (filteringParameters.CategoryId is not null)
-        {
-            query = query.Where(b => b.CategoryId == filteringParameters.CategoryId);
-        }
-
-        var totalCount = await query.CountAsync();
-        var totalPages = (int)Math.Ceiling((double)totalCount / pagination.PageSize);
-
-        var books = await query
-            .OrderBy(b => b.Id)
-            .Skip((pagination.PageNumber - 1) * pagination.PageSize)
-            .Take(pagination.PageSize)
-            .ToListAsync();
-
-        Response.Headers.Append("X-Total-Count", totalCount.ToString());    
-        Response.Headers.Append("X-Total-Pages", totalPages.ToString());
-
-        return Ok(books.Select(mapper.ToReadDto).ToList());
     }
 
     [HttpPost]
@@ -92,40 +80,14 @@ public class BooksController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ReadBookDto>> Create(CreateBookDto bookDto)
     {
+        var result = await _bookService.CreateAsync(bookDto);
 
-        var category = await _dbContext.Categories.FindAsync(bookDto.CategoryId);
-
-        if (category is null)
+        if (result.IsError)
         {
-            return Problem(
-                detail: "Invalid category ID provided.",
-                statusCode: StatusCodes.Status400BadRequest
-            );
+            return Problem(result.FirstError);
         }
 
-        var uniqueAuthorsIds = bookDto.AuthorIds.Distinct().ToList();
-        var authors = await _dbContext.Authors
-                .Where(a => uniqueAuthorsIds.Contains(a.Id)).ToListAsync();
-
-        if (authors.Count != uniqueAuthorsIds.Count)
-        {
-            return Problem(
-                detail: "One or more author IDs provided are invalid.",
-                statusCode: StatusCodes.Status400BadRequest
-            );
-        }
-
-
-        var book = mapper.ToEntity(bookDto);
-        book.AvailableCopies = book.TotalCopies;
-        book.Category = category;
-        book.Authors = authors;
-
-        _dbContext.Books.Add(book);
-        await _dbContext.SaveChangesAsync();
-
-        var readDto = mapper.ToReadDto(book);
-        return CreatedAtAction(nameof(GetById), new { id = book.Id }, readDto);
+        return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
     }
 
     [HttpPut("{id:int}")]
