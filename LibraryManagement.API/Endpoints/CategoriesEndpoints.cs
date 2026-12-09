@@ -1,9 +1,11 @@
 ﻿using FluentValidation;
 using LibraryManagement.API.DataAccess;
+using LibraryManagement.API.DTOs.Books;
 using LibraryManagement.API.DTOs.Categories;
 using LibraryManagement.API.Extensions;
 using LibraryManagement.API.Filters;
 using LibraryManagement.API.Mapping;
+using LibraryManagement.API.RequestParameters;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -27,7 +29,10 @@ public static class CategoriesEndpoints
 
         group.MapGet("/{id:int}", GetById)
             .ProducesProblem(StatusCodes.Status404NotFound);
-        
+
+        group.MapGet("/{id:int}/books", GetBooksByCategoryId)
+           .ProducesProblem(StatusCodes.Status404NotFound);
+
         group.MapPost("/", Create)
              .AddEndpointFilter<ValidationFilter<CreateCategoryDto>>()
              .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -45,6 +50,48 @@ public static class CategoriesEndpoints
                 .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
+    private static async Task<Results<Ok<List<ReadBookDto>>, ProblemHttpResult>> GetBooksByCategoryId(
+        int id,
+        
+        BookMapper mapper,
+        LibraryDbContext dbContext,
+        HttpContext httpContext,
+        int pageNumber = PaginationParameters.DefaultPageNumber,
+        int pageSize = PaginationParameters.DefaultPageSize)
+    {
+
+        PaginationParameters paginationParameters = new()
+        {
+             PageNumber = pageNumber,
+             PageSize = pageSize
+        };
+
+        var category = await dbContext.Categories
+            .FirstOrDefaultAsync(c => c.Id == id);
+
+        if (category is null)
+        {
+            return TypedResults.Problem(
+                detail: $"A category with id {id} cannot be empty.",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+
+        var books = dbContext.Books
+            .Where(b => b.CategoryId == id)
+            .OrderBy(x =>x.Title)
+            .Skip((paginationParameters.PageNumber - 1) * paginationParameters.PageSize)
+            .Take(paginationParameters.PageSize)
+            .Select(mapper.ToReadDto)
+            .ToList();
+
+        var totalCount = dbContext.Books.Count(b => b.CategoryId == id);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)paginationParameters.PageSize);
+        
+        httpContext.Response.Headers.Append("X-Total-Count", totalCount.ToString());
+        httpContext.Response.Headers.Append("X-Total-Pages", totalPages.ToString());
+
+        return TypedResults.Ok(books);
+    }
 
     private static async Task<Results<Ok<ReadCategoryDto>, ProblemHttpResult>> GetById(
             LibraryDbContext dbContext,

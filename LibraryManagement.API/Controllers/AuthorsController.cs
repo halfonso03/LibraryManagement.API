@@ -3,6 +3,7 @@ using LibraryManagement.API.DTOs.Authors;
 using LibraryManagement.API.Entities;
 using LibraryManagement.API.Filters;
 using LibraryManagement.API.Mapping;
+using LibraryManagement.API.RequestParameters;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -44,10 +45,15 @@ public class AuthorsController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(List<ReadAuthorDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<ReadAuthorDto>>> GetAll()
+    public async Task<ActionResult<List<ReadAuthorDto>>> GetAll(
+        [FromQuery] PaginationParameters pagination)
     {
         var authors = await _dbContext.Authors
-                                .ToListAsync();
+                .OrderBy(b => b.Id)
+                .Skip((pagination.PageNumber - 1) * pagination.PageSize)
+                .Take(pagination.PageSize)
+                .ToListAsync();
+
         return Ok(authors.Select(mapper.ToReadDto).ToList());
     }
 

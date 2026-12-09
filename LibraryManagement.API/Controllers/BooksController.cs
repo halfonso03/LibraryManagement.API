@@ -3,8 +3,10 @@ using LibraryManagement.API.DTOs.Books;
 using LibraryManagement.API.Entities;
 using LibraryManagement.API.Filters;
 using LibraryManagement.API.Mapping;
+using LibraryManagement.API.RequestParameters;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace LibraryManagement.API.Controllers;
 
@@ -12,6 +14,7 @@ namespace LibraryManagement.API.Controllers;
 [Route("api/[controller]")]
 public class BooksController : ControllerBase
 {
+
     private readonly LibraryDbContext _dbContext;
     private readonly BookMapper mapper;
 
@@ -43,12 +46,43 @@ public class BooksController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(List<ReadBookDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<ReadBookDto>>> GetAll()
+    public async Task<ActionResult<List<ReadBookDto>>> GetAll(
+      [FromQuery] PaginationParameters pagination,
+      [FromQuery] BookFilteringParameters filteringParameters)
     {
-        var books = await _dbContext.Books
+    
+        var query = _dbContext.Books
             .Include(x => x.Category)
             .Include(x => x.Authors)
+            .AsQueryable(); 
+
+        if (filteringParameters.Title is not null)
+        {
+            query = query.Where(b => b.Title.Contains(filteringParameters.Title));
+        }
+
+
+        if (filteringParameters.AuthorId is not null)
+        {
+            query = query.Where(b => b.Authors.Any(a => a.Id == filteringParameters.AuthorId));
+        }
+
+        if (filteringParameters.CategoryId is not null)
+        {
+            query = query.Where(b => b.CategoryId == filteringParameters.CategoryId);
+        }
+
+        var totalCount = await query.CountAsync();
+        var totalPages = (int)Math.Ceiling((double)totalCount / pagination.PageSize);
+
+        var books = await query
+            .OrderBy(b => b.Id)
+            .Skip((pagination.PageNumber - 1) * pagination.PageSize)
+            .Take(pagination.PageSize)
             .ToListAsync();
+
+        Response.Headers.Append("X-Total-Count", totalCount.ToString());    
+        Response.Headers.Append("X-Total-Pages", totalPages.ToString());
 
         return Ok(books.Select(mapper.ToReadDto).ToList());
     }
