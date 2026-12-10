@@ -1,0 +1,95 @@
+using ErrorOr;
+using LibraryManagement.API.DataAccess;
+using LibraryManagement.API.DTOs.Authors;
+using LibraryManagement.API.Errors;
+using LibraryManagement.API.Mapping;
+using LibraryManagement.API.RequestParameters;
+using LibraryManagement.API.Services.Contracts;
+using Microsoft.EntityFrameworkCore;
+
+namespace LibraryManagement.API.Services;
+
+public class AuthorsService(
+    LibraryDbContext dbContext,
+    AuthorMapper mapper) : IAuthorService
+{
+    public async Task<ErrorOr<ReadAuthorDetailDto>> GetByIdAsync(int id)
+    {
+        var author = await dbContext.Authors
+            .Include(author => author.Books)
+            .FirstOrDefaultAsync(author => author.Id == id);
+
+        if (author is null)
+        {
+            return AuthorErrors.AuthorNotFound(id);
+        }
+
+        return mapper.ToReadDetailDto(author);
+    }
+
+    public async Task<ErrorOr<List<ReadAuthorDto>>> GetAllAsync(
+        PaginationParameters pagination)
+    {
+        var authors = await dbContext.Authors
+            .OrderBy(author => author.Id)
+            .Skip((pagination.PageNumber - 1) * pagination.PageSize)
+            .Take(pagination.PageSize)
+            .ToListAsync();
+
+        return authors.Select(mapper.ToReadDto).ToList();
+    }
+
+    public async Task<ErrorOr<ReadAuthorDetailDto>> CreateAsync(CreateAuthorDto authorDto)
+    {
+        if (string.IsNullOrWhiteSpace(authorDto.FirstName) ||
+            string.IsNullOrWhiteSpace(authorDto.LastName))
+        {
+            return AuthorErrors.InvalidName();
+        }
+
+        var author = mapper.ToEntity(authorDto);
+        dbContext.Authors.Add(author);
+        await dbContext.SaveChangesAsync();
+
+        return mapper.ToReadDetailDto(author);
+    }
+
+    public async Task<ErrorOr<ReadAuthorDetailDto>> UpdateAsync(int id, UpdateAuthorDto authorDto)
+    {
+        var existingAuthor = await dbContext.Authors
+            .Include(author => author.Books)
+            .FirstOrDefaultAsync(author => author.Id == id);
+
+        if (existingAuthor is null)
+        {
+            return AuthorErrors.AuthorNotFoundForUpdate(id);
+        }
+
+        mapper.UpdateEntity(authorDto, existingAuthor);
+        await dbContext.SaveChangesAsync();
+
+        return mapper.ToReadDetailDto(existingAuthor);
+    }
+
+    public async Task<ErrorOr<Deleted>> DeleteAsync(int id)
+    {
+        var author = await dbContext.Authors
+            .Include(author => author.Books)
+            .FirstOrDefaultAsync(author => author.Id == id);
+
+        if (author is null)
+        {
+            return AuthorErrors.AuthorNotFoundForDelete(id);
+        }
+
+        if (author.Books.Count != 0)
+        {
+            return AuthorErrors.HasAssociatedBooks(id);
+        }
+
+        dbContext.Authors.Remove(author);
+        await dbContext.SaveChangesAsync();
+
+        return Result.Deleted;
+    }
+}

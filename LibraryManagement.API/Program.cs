@@ -31,6 +31,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddScoped<LogActionFilter>();
 builder.Services.AddScoped<IBookService, BooksService>();
+builder.Services.AddScoped<IAuthorService, AuthorsService>();
 
 var app = builder.Build();
 

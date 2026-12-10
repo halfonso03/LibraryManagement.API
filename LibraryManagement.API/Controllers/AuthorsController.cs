@@ -1,46 +1,30 @@
-﻿using LibraryManagement.API.DataAccess;
-using LibraryManagement.API.DTOs.Authors;
-using LibraryManagement.API.Entities;
+﻿using LibraryManagement.API.DTOs.Authors;
 using LibraryManagement.API.Filters;
-using LibraryManagement.API.Mapping;
 using LibraryManagement.API.RequestParameters;
+using LibraryManagement.API.Services.Contracts;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace LibraryManagement.API.Controllers;
 
 [ServiceFilter(typeof(LogActionFilter))]
 [ApiController]
 [Route("api/[controller]")]
-public class AuthorsController : ControllerBase
+public class AuthorsController(IAuthorService authorService) : WebApi
 {
-    private readonly LibraryDbContext _dbContext;
-    private readonly AuthorMapper mapper;
-
-    public AuthorsController(LibraryDbContext dbContext, AuthorMapper authorMapper)
-    {
-        _dbContext = dbContext;
-        mapper = authorMapper;
-    }
 
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ReadAuthorDetailDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<ReadAuthorDetailDto>> GetById(int id)
     {
-        var author = await _dbContext.Authors
-                .Include(a => a.Books)
-                .FirstOrDefaultAsync(a => a.Id == id);
+        var result = await authorService.GetByIdAsync(id);
 
-        if (author is null)
+        if (result.IsError)
         {
-            return Problem(
-                detail: $"An author with ID {id} was not found.",
-                statusCode: StatusCodes.Status404NotFound
-            );
+            return Problem(result.FirstError);
         }
 
-        return Ok(mapper.ToReadDetailDto(author));
+        return Ok(result.Value);
     }
 
     [HttpGet]
@@ -48,13 +32,14 @@ public class AuthorsController : ControllerBase
     public async Task<ActionResult<List<ReadAuthorDto>>> GetAll(
         [FromQuery] PaginationParameters pagination)
     {
-        var authors = await _dbContext.Authors
-                .OrderBy(b => b.Id)
-                .Skip((pagination.PageNumber - 1) * pagination.PageSize)
-                .Take(pagination.PageSize)
-                .ToListAsync();
+        var result = await authorService.GetAllAsync(pagination);
 
-        return Ok(authors.Select(mapper.ToReadDto).ToList());
+        if (result.IsError)
+        {
+            return Problem(result.FirstError);
+        }
+
+        return Ok(result.Value);
     }
 
     [HttpPost]
@@ -62,21 +47,14 @@ public class AuthorsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ReadAuthorDetailDto>> Create(CreateAuthorDto authorDto)
     {
-        if (string.IsNullOrWhiteSpace(authorDto.FirstName) ||
-            string.IsNullOrWhiteSpace(authorDto.LastName))
+        var result = await authorService.CreateAsync(authorDto);
+
+        if (result.IsError)
         {
-            return Problem(
-                detail: "Author's first name and last name cannot be empty.",
-                statusCode: StatusCodes.Status400BadRequest);
+            return Problem(result.FirstError);
         }
 
-        var author = mapper.ToEntity(authorDto);
-
-        _dbContext.Authors.Add(author);
-        await _dbContext.SaveChangesAsync();
-
-        var readDto = mapper.ToReadDetailDto(author);
-        return CreatedAtAction(nameof(GetById), new { id = author.Id }, readDto);
+        return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
     }
 
     [HttpPut("{id:int}")]
@@ -85,22 +63,14 @@ public class AuthorsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ReadAuthorDetailDto>> Update(int id, UpdateAuthorDto authorDto)
     {
-        var existingAuthor = await _dbContext.Authors
-                        .Include(x => x.Books)
-                        .FirstOrDefaultAsync(x => x.Id == id);
+        var result = await authorService.UpdateAsync(id, authorDto);
 
-        if (existingAuthor is null)
+        if (result.IsError)
         {
-            return Problem(
-                detail: $"An author with Id {id} has not been found.",
-                statusCode: StatusCodes.Status404NotFound);
+            return Problem(result.FirstError);
         }
 
-        mapper.UpdateEntity(authorDto, existingAuthor);
-
-        await _dbContext.SaveChangesAsync();
-
-        return Ok(mapper.ToReadDetailDto(existingAuthor));
+        return Ok(result.Value);
     }
 
     [HttpDelete("{id:int}")]
@@ -109,26 +79,12 @@ public class AuthorsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult> Delete(int id)
     {
-        var authorToBeDeleted = await _dbContext.Authors
-                        .Include(x => x.Books)
-                        .FirstOrDefaultAsync(x => x.Id == id);
+        var result = await authorService.DeleteAsync(id);
 
-
-        if (authorToBeDeleted is null)
+        if (result.IsError)
         {
-            return Problem(
-                detail: $"An author with Id {id} has not been found.",
-                statusCode: StatusCodes.Status404NotFound);
+            return Problem(result.FirstError);
         }
-        if (authorToBeDeleted.Books.Any())
-        {
-            return Problem(
-                detail: $"Cannot delete author with Id {id} because they have associated books.",
-                statusCode: StatusCodes.Status409Conflict);
-        }
-
-        _dbContext.Authors.Remove(authorToBeDeleted);
-        await _dbContext.SaveChangesAsync();
 
         return NoContent();
     }
