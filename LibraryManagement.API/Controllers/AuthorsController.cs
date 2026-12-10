@@ -2,6 +2,7 @@
 using LibraryManagement.API.Filters;
 using LibraryManagement.API.RequestParameters;
 using LibraryManagement.API.Services.Contracts;
+using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LibraryManagement.API.Controllers;
@@ -87,5 +88,40 @@ public class AuthorsController(IAuthorService authorService) : WebApi
         }
 
         return NoContent();
+    }
+
+    [HttpPatch("{id:int}")]
+    [Consumes("application/json-patch+json")]
+    [ProducesResponseType(typeof(ReadAuthorDetailDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ReadAuthorDetailDto>> Patch(int id, JsonPatchDocument<PatchAuthorDto> patchDocument)
+    {
+        
+        var patchDto = new PatchAuthorDto();
+
+        // validate in case there is a path that does not exist in the PatchAuthorDto
+        patchDocument.ApplyTo(patchDto, jsonPatchError =>
+        {
+            ModelState.AddModelError(
+                jsonPatchError.AffectedObject.GetType().Name, 
+                jsonPatchError.ErrorMessage);
+        });
+
+        // validate the model state after applying the patch document based on the validation attributes in the PatchAuthorDto
+        if (!TryValidateModel(patchDocument))
+        {
+            return ValidationProblem(ModelState);
+        }
+
+
+        var result = await authorService.PatchAsync(id, patchDocument);
+
+        if (result.IsError)
+        {
+            return Problem(result.FirstError);
+        }
+
+        return Ok(result.Value);
     }
 }

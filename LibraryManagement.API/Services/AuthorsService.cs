@@ -5,6 +5,7 @@ using LibraryManagement.API.Errors;
 using LibraryManagement.API.Mapping;
 using LibraryManagement.API.RequestParameters;
 using LibraryManagement.API.Services.Contracts;
+using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.EntityFrameworkCore;
 
 namespace LibraryManagement.API.Services;
@@ -91,5 +92,26 @@ public class AuthorsService(
         await dbContext.SaveChangesAsync();
 
         return Result.Deleted;
+    }
+
+    public async Task<ErrorOr<ReadAuthorDetailDto>> PatchAsync(int id, JsonPatchDocument<PatchAuthorDto> patchDocument)
+    {
+        var existingAuthor = await dbContext.Authors
+           .Include(author => author.Books)
+           .FirstOrDefaultAsync(author => author.Id == id);
+
+        if (existingAuthor is null)
+        {
+            return AuthorErrors.AuthorNotFoundForUpdate(id);
+        }
+
+        var patchDto = mapper.ToPatchDto(existingAuthor);
+
+ 
+
+        mapper.UpdateEntity(patchDto, existingAuthor);
+        await dbContext.SaveChangesAsync();
+
+        return mapper.ToReadDetailDto(existingAuthor);
     }
 }

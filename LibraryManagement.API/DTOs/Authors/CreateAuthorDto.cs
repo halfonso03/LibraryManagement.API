@@ -54,4 +54,16 @@ namespace LibraryManagement.API.DTOs.Authors
         public required string Title { get; init; }
 
     }
+    public record PatchAuthorDto
+    {
+        [MaxLength(50)]
+        public  string? FirstName { get; init; }
+
+        [MaxLength(50)]
+        public  string? LastName { get; init; }
+
+        [Range(-2000, 2026)]
+        public int? YearOfBirth { get; init; }
+    }
+
 }
