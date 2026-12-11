@@ -12,6 +12,7 @@ using LibraryManagement.API.Services.Contracts;
 using LibraryManagement.API.Validators.Categories;
 using LibraryManagement.API.Validators.Members;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Scalar.AspNetCore;
 using System.Diagnostics;
 
@@ -39,7 +40,6 @@ builder.Services.AddScoped<LogActionFilter>();
 builder.Services.AddScoped<IBookService, BooksService>();
 builder.Services.AddScoped<IAuthorService, AuthorsService>();
 builder.Services.AddScoped<ILoansService, LoansService>();
-
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

@@ -30,5 +30,9 @@ namespace LibraryManagement.API.Errors
             Error.NotFound(
             description: $"A book with Id {id} is on loan and cannot be deleted."
         );
+
+        public static Error NotEnoughAvailableCopies(int id) => Error.Validation(
+            description: $"A book with Id {id} cannot have totalCopies reduced below the number of active loans."
+        );
     }
 }

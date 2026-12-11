@@ -89,7 +89,9 @@ public class BooksController(IBookService bookService) : WebApi
 
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+
     public async Task<ActionResult> Delete(int id)
     {
         var result = await bookService.DeleteAsync(id);

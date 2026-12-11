@@ -64,10 +64,16 @@ namespace LibraryManagement.API.Services
             }
 
             var totalCopiesBeforeEntityUpdate = updateDto.TotalCopies;
-            UpdateAvailableCopies(
+
+            var updateAvailableCopiesResult = await UpdateAvailableCopies(
                 totalCopiesBeforeEntityUpdate,
                 updateDto.TotalCopies,
                 existingBook);
+
+            if (updateAvailableCopiesResult.IsError)
+            {
+                return updateAvailableCopiesResult.FirstError;
+            }
 
             mapper.UpdateEntity(updateDto, existingBook);
             existingBook.Category = category;
@@ -78,12 +84,14 @@ namespace LibraryManagement.API.Services
             return mapper.ToReadDto(existingBook);
         }
 
-        private static void UpdateAvailableCopies(
+        private  async Task<ErrorOr<Success>> UpdateAvailableCopies(
                                 int oldTotalCopies,
                                 int newTotalCopies,
                                 Book existingBook)
         {
             var totalCopiesDelta = newTotalCopies - oldTotalCopies;
+            var activeLoansCount = await dbContext.Loans.CountAsync(x => x.BookId == existingBook.Id && x.ReturnDate == null);
+
 
             if (totalCopiesDelta > 0)
             {
@@ -91,11 +99,15 @@ namespace LibraryManagement.API.Services
             }
             else if (totalCopiesDelta < 0)
             {
-                // TODO: once Loans are implemented, add a check here to ensure
-                // that TotalCopies cannot be reduced below the number of active loans
+
+                if (newTotalCopies < activeLoansCount)
+                {
+                    return BookErrors.NotEnoughAvailableCopies(existingBook.Id);
+                }
 
                 existingBook.AvailableCopies += totalCopiesDelta;
             }
+            return Result.Success;
         }
 
         public async Task<ErrorOr<PagedResult<ReadBookDto>>> GetAllAsync(

@@ -20,7 +20,7 @@ public static class MembersEndpoints
             .WithTags("Members");
 
         group.MapGet("/{id:int}/loans", GetLoans)
-            .WithName("GetMembers")
+            .WithName("GetLoans")
             .Produces<ReadMemberDto>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound);
 

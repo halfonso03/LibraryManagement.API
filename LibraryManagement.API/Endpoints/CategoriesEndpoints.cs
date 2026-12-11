@@ -24,11 +24,11 @@ public static class CategoriesEndpoints
             .WithTags("Categories");
 
         group.MapGet("/", GetAll)
-                .WithName("GetCategoryById")
                 .Produces<List<ReadCategoryDto>>(StatusCodes.Status200OK)
                 .Produces(StatusCodes.Status404NotFound);
 
         group.MapGet("/{id:int}", GetById)
+            .WithName("GetCategoryById")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapGet("/{id:int}/books", GetBooksByCategoryId)
@@ -131,7 +131,7 @@ public static class CategoriesEndpoints
         {
             return TypedResults.Problem(
                 detail: $"A category with the name: {createDto.Name} already exists.",
-                statusCode: StatusCodes.Status400BadRequest);
+                statusCode: StatusCodes.Status409Conflict);
         }
 
         var category = mapper.ToEntity(createDto);
@@ -140,9 +140,9 @@ public static class CategoriesEndpoints
         await dbContext.SaveChangesAsync();
 
         return TypedResults.CreatedAtRoute(
-            mapper.ToReadDto(category),
-            "GetCategoryById",
-            new { id = category.Id });
+           mapper.ToReadDto(category),
+           "GetCategoryById",
+           new { id = category.Id });
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Delete (int id, LibraryDbContext dbContext)
@@ -166,7 +166,7 @@ public static class CategoriesEndpoints
         }
 
         dbContext.Categories.Remove(categoryToDelete);
-
+        await dbContext.SaveChangesAsync();
         return TypedResults.NoContent();
     }
 
