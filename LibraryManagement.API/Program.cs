@@ -2,6 +2,7 @@ using FluentValidation;
 
 using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Categories;
+using LibraryManagement.API.DTOs.Members;
 using LibraryManagement.API.Endpoints;
 using LibraryManagement.API.Filters;
 using LibraryManagement.API.Mapping;
@@ -9,6 +10,7 @@ using LibraryManagement.API.Middleware;
 using LibraryManagement.API.Services;
 using LibraryManagement.API.Services.Contracts;
 using LibraryManagement.API.Validators.Categories;
+using LibraryManagement.API.Validators.Members;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using System.Diagnostics;
@@ -25,8 +27,11 @@ builder.Services.AddDbContext<LibraryDbContext>(options =>
 builder.Services.AddScoped<AuthorMapper>();
 builder.Services.AddScoped<CategoryMapper>();
 builder.Services.AddScoped<BookMapper>();
+builder.Services.AddScoped<MemberMapper>();
 builder.Services.AddScoped<IValidator<CreateCategoryDto>, CreateCategoryDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateCategoryDto>, UpdateCategoryDtoValidator>();
+builder.Services.AddScoped<IValidator<CreateMemberDto>, CreateMemberDtoValidator>();
+builder.Services.AddScoped<IValidator<UpdateMemberDto>, UpdateMemberDtoValidator>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddScoped<LogActionFilter>();
@@ -48,6 +53,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapCategoryEndpoints();
+app.MapMemberEndpoints();
 app.MapControllers();
 
 app.Run();

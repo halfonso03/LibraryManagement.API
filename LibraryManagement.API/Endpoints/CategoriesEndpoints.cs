@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using LibraryManagement.API.Common;
 using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Books;
 using LibraryManagement.API.DTOs.Categories;
@@ -87,8 +88,8 @@ public static class CategoriesEndpoints
         var totalCount = dbContext.Books.Count(b => b.CategoryId == id);
         var totalPages = (int)Math.Ceiling(totalCount / (double)paginationParameters.PageSize);
         
-        httpContext.Response.Headers.Append("X-Total-Count", totalCount.ToString());
-        httpContext.Response.Headers.Append("X-Total-Pages", totalPages.ToString());
+        httpContext.Response.Headers.Append(ResponseHeaders.TotalCount, totalCount.ToString());
+        httpContext.Response.Headers.Append(ResponseHeaders.TotalPages, totalPages.ToString());
 
         return TypedResults.Ok(books);
     }

@@ -1,4 +1,5 @@
-﻿using LibraryManagement.API.DataAccess;
+﻿using LibraryManagement.API.Common;
+using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Books;
 using LibraryManagement.API.Filters;
 using LibraryManagement.API.RequestParameters;
@@ -48,8 +49,8 @@ public class BooksController(IBookService bookService) : WebApi
             var error = Problem(result.FirstError);
         }
 
-        Response.Headers.Append("X-Total-Count", result.Value.TotalCount.ToString());
-        Response.Headers.Append("X-Total-Pages", result.Value.TotalPages.ToString());
+        Response.Headers.Append(ResponseHeaders.TotalCount, result.Value.TotalCount.ToString());
+        Response.Headers.Append(ResponseHeaders.TotalPages, result.Value.TotalPages.ToString());
 
         return Ok(result.Value.Items);
     
