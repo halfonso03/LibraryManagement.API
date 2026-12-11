@@ -2,7 +2,7 @@
 
 namespace LibraryManagement.API.CustomResults
 {
-    public record PagedResults<T>(
+    public record PagedResult<T>(
         List<T> Items,
         int TotalCount,
         PaginationParameters PaginationParameters) where T : class

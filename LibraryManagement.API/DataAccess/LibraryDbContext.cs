@@ -16,6 +16,6 @@ public class LibraryDbContext : DbContext
     public DbSet<Author> Authors => Set<Author>();
     public DbSet<Member> Members => Set<Member>();
     public DbSet<Book> Books => Set<Book>();
-    public DbSet<Loans> Loans => Set<Loans>();
+    public DbSet<Loan> Loans => Set<Loan>();
 
 }

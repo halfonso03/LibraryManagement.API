@@ -2,7 +2,7 @@
 
 namespace LibraryManagement.API.Entities;
 
-public class Loans
+public class Loan
 {
     public int Id { get; set; }
 
@@ -16,7 +16,7 @@ public class Loans
     public DateOnly LoanDate { get; set; }
 
     public DateOnly DueDate { get; set; }
-    public DateOnly ReturnDate { get; set; }
+    public DateOnly? ReturnDate { get; set; }
 
     public LoanStatus Status =>
         ReturnDate == default 

@@ -1,5 +1,6 @@
 using LibraryManagement.API.Common;
 using LibraryManagement.API.DataAccess;
+using LibraryManagement.API.DTOs.Loans;
 using LibraryManagement.API.DTOs.Members;
 using LibraryManagement.API.Filters;
 using LibraryManagement.API.Mapping;
@@ -17,6 +18,11 @@ public static class MembersEndpoints
         var group = app
             .MapGroup("/api/members")
             .WithTags("Members");
+
+        group.MapGet("/{id:int}/loans", GetLoans)
+            .WithName("GetMembers")
+            .Produces<ReadMemberDto>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapGet("/", GetAll)
             .WithName("GetMembers")
@@ -39,6 +45,7 @@ public static class MembersEndpoints
 
         group.MapDelete("/{id:int}", Delete)
                 .WithName("DeleteMember")
+                .ProducesProblem(StatusCodes.Status409Conflict)
                 .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPatch("{id:int}/restore", Restore)
@@ -92,6 +99,32 @@ public static class MembersEndpoints
         return TypedResults.Ok(mapper.ToReadDto(member));
     }
 
+    private static async Task<Results<Ok<List<ReadLoanDto>>, ProblemHttpResult>> GetLoans(
+    int id,
+    LibraryDbContext dbContext,
+    LoanMapper mapper)
+    {
+        var member = await dbContext.Members.FindAsync(id);
+
+        if (member is null)
+        {
+            return TypedResults.Problem(
+                detail: $"A member with ID {id} was not found.",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+
+        var loans = await dbContext.Loans
+            .Include(x => x.Member)
+            .Where(x => x.MemberId == id)
+            .OrderByDescending(x => x.LoanDate)
+            .ToListAsync();
+
+        var loanDtos = loans.Select(mapper.ToReadDto).ToList();
+
+        return TypedResults.Ok(loanDtos);
+    }
+
+
     private static async Task<Results<CreatedAtRoute<ReadMemberDto>, ProblemHttpResult>> Create(
         CreateMemberDto createDto,
         LibraryDbContext dbContext,
@@ -134,6 +167,16 @@ public static class MembersEndpoints
         int id,
         LibraryDbContext dbContext)
     {
+        var hasActiveLoans = await dbContext.Loans.AnyAsync(
+            x => x.MemberId == id && x.ReturnDate == null);
+
+        if (hasActiveLoans)
+        {
+            return TypedResults.Problem(
+                detail: $"A memeber with id {id} cannot be deactivated because that have active loans",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
         return await SetMemberActiveStatus(id, false, dbContext);
     }
 

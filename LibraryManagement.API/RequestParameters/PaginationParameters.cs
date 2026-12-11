@@ -7,7 +7,7 @@ public class PaginationParameters
 {
     private const int MinimalPageNumber = 1;
     public const int DefaultPageNumber = 1;
-    private const int MinimalPageSize = 2;
+    private const int MinimalPageSize = 1;
     private const int MaximalPageSize = 50;
     public const int DefaultPageSize = 10;
     private int _pageNumber = DefaultPageNumber;

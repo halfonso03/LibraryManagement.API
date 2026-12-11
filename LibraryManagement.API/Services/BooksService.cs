@@ -98,7 +98,7 @@ namespace LibraryManagement.API.Services
             }
         }
 
-        public async Task<ErrorOr<PagedResults<ReadBookDto>>> GetAllAsync(
+        public async Task<ErrorOr<PagedResult<ReadBookDto>>> GetAllAsync(
             PaginationParameters pagination,
             BookFilteringParameters filteringParameters,
             SortingParameters<BookSortBy> sortingParameters)
@@ -144,7 +144,7 @@ namespace LibraryManagement.API.Services
                 _ => query.OrderBy(b => b.Id)
             };
 
-            var results = new PagedResults<ReadBookDto>(
+            var results = new PagedResult<ReadBookDto>(
                 books.Select(mapper.ToReadDto).ToList(), 
                 totalCount,
                 pagination);
@@ -189,6 +189,13 @@ namespace LibraryManagement.API.Services
             {
                 return BookErrors.BookNotFound(id);
             }
+            
+            var hasLoans = await dbContext.Loans.AnyAsync(x => x.BookId == id && x.ReturnDate == null);
+            if (hasLoans)
+            {
+                return BookErrors.HasLoans(id);
+            }
+
 
             dbContext.Books.Remove(book);
             await dbContext.SaveChangesAsync();

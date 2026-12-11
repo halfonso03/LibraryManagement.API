@@ -28,6 +28,7 @@ builder.Services.AddScoped<AuthorMapper>();
 builder.Services.AddScoped<CategoryMapper>();
 builder.Services.AddScoped<BookMapper>();
 builder.Services.AddScoped<MemberMapper>();
+builder.Services.AddScoped<LoanMapper>();
 builder.Services.AddScoped<IValidator<CreateCategoryDto>, CreateCategoryDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateCategoryDto>, UpdateCategoryDtoValidator>();
 builder.Services.AddScoped<IValidator<CreateMemberDto>, CreateMemberDtoValidator>();
@@ -37,6 +38,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddScoped<LogActionFilter>();
 builder.Services.AddScoped<IBookService, BooksService>();
 builder.Services.AddScoped<IAuthorService, AuthorsService>();
+builder.Services.AddScoped<ILoansService, LoansService>();
 
 var app = builder.Build();
 

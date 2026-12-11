@@ -5,6 +5,8 @@ using Riok.Mapperly.Abstractions;
 
 namespace LibraryManagement.API.Mapping;
 
+
+
 [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]
 public partial class BookMapper
 {

@@ -14,6 +14,6 @@ public class Member
 
     public bool IsActive { get; set; }
 
-    public ICollection<Loans> Loans { get; set; } = [];
+    public ICollection<Loan> Loans { get; set; } = [];
 
 }

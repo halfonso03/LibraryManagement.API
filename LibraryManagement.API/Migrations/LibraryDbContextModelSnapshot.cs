@@ -106,7 +106,7 @@ namespace LibraryManagement.API.Migrations
                     b.ToTable("Categories");
                 });
 
-            modelBuilder.Entity("LibraryManagement.API.Entities.Loans", b =>
+            modelBuilder.Entity("LibraryManagement.API.Entities.Loan", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -126,7 +126,7 @@ namespace LibraryManagement.API.Migrations
                     b.Property<int>("MemberId")
                         .HasColumnType("integer");
 
-                    b.Property<DateOnly>("ReturnDate")
+                    b.Property<DateOnly?>("ReturnDate")
                         .HasColumnType("date");
 
                     b.HasKey("Id");
@@ -190,7 +190,7 @@ namespace LibraryManagement.API.Migrations
                     b.Navigation("Category");
                 });
 
-            modelBuilder.Entity("LibraryManagement.API.Entities.Loans", b =>
+            modelBuilder.Entity("LibraryManagement.API.Entities.Loan", b =>
                 {
                     b.HasOne("LibraryManagement.API.Entities.Book", "Book")
                         .WithMany()
