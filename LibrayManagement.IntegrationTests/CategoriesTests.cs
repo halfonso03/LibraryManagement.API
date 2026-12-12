@@ -91,7 +91,7 @@ namespace LibrayManagement.IntegrationTests
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
-            var categories = await ReadResponsePayloadAsync<List<ReadCategoryDto>>(response);
+            var categories = await response.ReadPayloadAsync<List<ReadCategoryDto>>();
             Assert.That(categories, Is.Not.Null);
             Assert.That(categories.Select(x => x.Name), Is.EqualTo([CategoryNameBiography, CategoryNameHistory]));
         }
@@ -105,7 +105,7 @@ namespace LibrayManagement.IntegrationTests
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
-            var categories = await ReadResponsePayloadAsync<List<ReadCategoryDto>>(response);
+            var categories = await response.ReadPayloadAsync<List<ReadCategoryDto>>();
 
             Assert.That(categories, Is.Not.Null);
             Assert.That(categories.Select(x => x.Name).Count, Is.EqualTo(0));
@@ -119,12 +119,12 @@ namespace LibrayManagement.IntegrationTests
 
             Assert.That(createResponse.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.Created));
 
-            ReadCategoryDto? createdCategory = await ReadResponsePayloadAsync<ReadCategoryDto>(createResponse);
+            ReadCategoryDto? createdCategory = await createResponse.ReadPayloadAsync<ReadCategoryDto>();
 
             Assert.That(createdCategory, Is.Not.Null);
             Assert.That(createdCategory.Name, Is.EqualTo(CategoryNameHistory));
             Assert.That(createdCategory.Id, Is.GreaterThan(0));
-            Assert.That(GetLocationFrom(createResponse), Does.Contain($"{BaseUrl}/{createdCategory.Id}"));
+            Assert.That(createResponse.GetLocation(), Does.Contain($"{BaseUrl}/{createdCategory.Id}"));
         }
 
         [Test]
@@ -152,7 +152,7 @@ namespace LibrayManagement.IntegrationTests
 
             Assert.That(updateResponse.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.OK));
 
-            var updatedCategory = await ReadResponsePayloadAsync<ReadCategoryDto>(updateResponse);
+            var updatedCategory = await updateResponse.ReadPayloadAsync<ReadCategoryDto>();
 
             Assert.That(updatedCategory!.Name, Is.EqualTo(CategoryNameBiography));
             Assert.That(createdCategory!.Id, Is.EqualTo(updatedCategory.Id));
@@ -241,11 +241,6 @@ namespace LibrayManagement.IntegrationTests
         }
 
 
-        private static string? GetLocationFrom(HttpResponseMessage response)
-        {
-            return response.Headers.Location?.ToString();
-        }
-
         [OneTimeTearDown]
         public void TearDown()
         {
@@ -254,10 +249,10 @@ namespace LibrayManagement.IntegrationTests
         }
 
 
-        private static async Task<T> ReadResponsePayloadAsync<T>(HttpResponseMessage createResponse)
-        {
-            return (await createResponse.Content.ReadFromJsonAsync<T>())!;
-        }
+        //private static async Task<T> ReadPayloadAsync<T>(HttpResponseMessage createResponse)
+        //{
+        //    return (await createResponse.Content.ReadFromJsonAsync<T>())!;
+        //}
 
         private async Task<HttpResponseMessage> PostAsync<T>(T createDto)
         {
@@ -284,7 +279,7 @@ namespace LibrayManagement.IntegrationTests
 
             await createResponse.EnsureSuccessStatusCodeWithDetailsAsync();
 
-            return (await ReadResponsePayloadAsync<ReadCategoryDto>(createResponse))!;
+            return (await createResponse.ReadPayloadAsync<ReadCategoryDto>())!;
         }
 
         private async Task<HttpResponseMessage> DeleteAsync(int id)
@@ -294,7 +289,7 @@ namespace LibrayManagement.IntegrationTests
         
         private static async Task AssertThatProblemDetailsContains(string message, HttpResponseMessage response)
         {
-            var problemDetails = await ReadResponsePayloadAsync<ProblemDetails>(response);
+            var problemDetails = await response.ReadPayloadAsync<ProblemDetails>();
 
             Assert.That(problemDetails!.Detail, Is.Not.Null);
             Assert.That(problemDetails!.Detail, Does.Contain(message));
