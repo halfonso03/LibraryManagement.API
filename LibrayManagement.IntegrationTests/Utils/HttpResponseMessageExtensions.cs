@@ -1,0 +1,19 @@
+﻿using Microsoft.Extensions.Diagnostics.HealthChecks;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace LibrayManagement.IntegrationTests.Utils
+{
+    public static class HttpResponseMessageExtensions
+    {
+        public static async Task EnsureSuccessStatusCodeWithDetailsAsync(this HttpResponseMessage httpResponseMessage)
+        {
+            if (!httpResponseMessage.IsSuccessStatusCode)
+            {
+                var content = await httpResponseMessage.Content.ReadAsStringAsync();
+                Assert.Fail($"Request failed with status {httpResponseMessage.StatusCode}: {content}");
+            }
+        }
+    }
+}

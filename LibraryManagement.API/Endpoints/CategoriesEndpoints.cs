@@ -116,7 +116,7 @@ public static class CategoriesEndpoints
         CategoryMapper mapper)
     {
         var categories = await dbContext.Categories.ToListAsync();
-        var readDtos = categories.Select(mapper.ToReadDto).ToList();
+        var readDtos = categories.Select(mapper.ToReadDto).OrderBy(x => x.Name).ToList();
 
         return TypedResults.Ok(readDtos);
     }
@@ -189,7 +189,7 @@ public static class CategoriesEndpoints
         {
             return TypedResults.Problem(
                 detail: $"A category with Id {id} has not been found",
-                statusCode: StatusCodes.Status400BadRequest);
+                statusCode: StatusCodes.Status404NotFound);
         }
 
         if (await dbContext.Categories.AnyAsync(c => 
