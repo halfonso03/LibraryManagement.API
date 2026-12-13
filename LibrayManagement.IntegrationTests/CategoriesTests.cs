@@ -21,6 +21,7 @@ namespace LibrayManagement.IntegrationTests
 
         private WebApplicationFactory<Program> _factory;
         private HttpClient _client;
+        private TestDataFactory _testDataFactory;
         private const string BaseUrl = "/api/categories";
 
         private const string CategoryNameHistory = "History";
@@ -43,6 +44,8 @@ namespace LibrayManagement.IntegrationTests
                 });
 
             _client = _factory.CreateClient();
+            _testDataFactory = new TestDataFactory(_client);
+
         }
 
         [SetUp]
@@ -76,7 +79,7 @@ namespace LibrayManagement.IntegrationTests
             var getResponse = await GetByIdAsync(999);
 
             Assert.That(getResponse.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
-            await AssertThatProblemDetailsContains(999.ToString(), getResponse);
+            await getResponse.AssertThatProblemDetailsContains(999.ToString());
 
         }
 
@@ -137,7 +140,26 @@ namespace LibrayManagement.IntegrationTests
 
             Assert.That(createResponse.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.Conflict));
 
-            await AssertThatProblemDetailsContains(CategoryNameHistory, createResponse);
+            await createResponse.AssertThatProblemDetailsContains(CategoryNameHistory);
+        }
+
+        [Test]
+        public async Task Create_ShouldReturnBadRequest_WhenNameIsEmpty()
+        {
+            var createDto = new CreateCategoryDto { Name = "" };
+            var createResponse = await PostAsync(createDto);
+
+            Assert.That(createResponse.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.BadRequest));
+        }
+
+
+        [Test]
+        public async Task Create_ShouldReturnBadRequest_WhenNameIsTooLong()
+        {
+            var createDto = new CreateCategoryDto { Name = "VeryLongName_______________________________________________________________________________________________________________" };
+            var createResponse = await PostAsync(createDto);
+
+            Assert.That(createResponse.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.BadRequest));
         }
 
 
@@ -169,7 +191,7 @@ namespace LibrayManagement.IntegrationTests
 
             Assert.That(updateResponse.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.NotFound));
 
-            await AssertThatProblemDetailsContains(nonexistantCategoryId.ToString(), updateResponse);
+            await updateResponse.AssertThatProblemDetailsContains(nonexistantCategoryId.ToString());
         }
 
 
@@ -187,7 +209,7 @@ namespace LibrayManagement.IntegrationTests
 
             Assert.That(updateResponse.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.BadRequest));
 
-            await AssertThatProblemDetailsContains(CategoryNameBiography, updateResponse);
+            await updateResponse.AssertThatProblemDetailsContains(CategoryNameBiography);
         }
 
         [Test]
@@ -214,7 +236,7 @@ namespace LibrayManagement.IntegrationTests
 
             Assert.That(deleteResponse.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.NotFound));
 
-            await AssertThatProblemDetailsContains(nonexistantCategoryId.ToString(), deleteResponse);
+            await deleteResponse.AssertThatProblemDetailsContains(nonexistantCategoryId.ToString());
         }
 
 
@@ -222,22 +244,14 @@ namespace LibrayManagement.IntegrationTests
         public async Task Delete_ShouldReturnConflict_WhenCategoryHasBooks()
         {
             var createCategory = await CreateAsync(new CreateCategoryDto { Name = CategoryNameHistory });
+            var createdAuthor = await _testDataFactory.CreateAuthorAsync();
+            var createdBook = await _testDataFactory.CreateBookAsync(
+                [createdAuthor!.Id],
+                createCategory.Id);
 
-            // create author
-
-            var createAuthorDto = new CreateAuthorDto { FirstName = "John", LastName = "Doe", YearOfBirth = 1980 };
-            var createdAuthorResponse = await _client.PostAsJsonAsync("/api/authors", createAuthorDto);
-            var createdAuthor = await createdAuthorResponse.Content.ReadFromJsonAsync<ReadAuthorDetailDto>();
-
-            // create book
-            var createBookDto = new CreateBookDto { AuthorIds = [createdAuthor!.Id], Title = "Test", CategoryId = createCategory.Id, TotalCopies = 3 };
-            var createBookResponse = await _client.PostAsJsonAsync("/api/books", createBookDto);
-            var createdBook = await createBookResponse.Content.ReadFromJsonAsync<ReadBookDto>();
-
-            //delete category
             var deleteResponse = await DeleteAsync(createCategory.Id);
             Assert.That(deleteResponse.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-            await AssertThatProblemDetailsContains(createCategory.Id.ToString(), deleteResponse);
+            await deleteResponse.AssertThatProblemDetailsContains(createCategory.Id.ToString());
         }
 
 
@@ -287,12 +301,6 @@ namespace LibrayManagement.IntegrationTests
             return await _client.DeleteAsync($"{BaseUrl}/{id}");
         }
         
-        private static async Task AssertThatProblemDetailsContains(string message, HttpResponseMessage response)
-        {
-            var problemDetails = await response.ReadPayloadAsync<ProblemDetails>();
-
-            Assert.That(problemDetails!.Detail, Is.Not.Null);
-            Assert.That(problemDetails!.Detail, Does.Contain(message));
-        }
+     
     }
 }

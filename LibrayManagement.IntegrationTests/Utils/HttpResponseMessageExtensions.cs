@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Diagnostics.HealthChecks;
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using System;
 using System.Collections.Generic;
 using System.Net.Http.Json;
@@ -26,5 +27,14 @@ namespace LibrayManagement.IntegrationTests.Utils
         {
             return response.Headers.Location?.ToString();
         }
+
+        public static async Task AssertThatProblemDetailsContains(this HttpResponseMessage response, string message)
+        {
+            var problemDetails = await response.ReadPayloadAsync<ProblemDetails>();
+
+            Assert.That(problemDetails!.Detail, Is.Not.Null);
+            Assert.That(problemDetails!.Detail, Does.Contain(message));
+        }
+
     }
 }

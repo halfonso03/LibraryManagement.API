@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="LibraryManagement.API/LibraryManagement.API.csproj" />
+  <Project Path="LibraryManagement.UnitTests/LibraryManagement.UnitTests.csproj" Id="dca806e0-9622-4053-b58e-5504bc4356e9" />
   <Project Path="LibrayManagement.IntegrationTests/LibrayManagement.IntegrationTests.csproj" Id="76129f4a-79fa-4953-b4ac-c7c838e3b558" />
 </Solution>
