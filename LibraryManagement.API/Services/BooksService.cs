@@ -4,6 +4,7 @@ using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Books;
 using LibraryManagement.API.Entities;
 using LibraryManagement.API.Errors;
+using LibraryManagement.API.Extensions;
 using LibraryManagement.API.Mapping;
 using LibraryManagement.API.RequestParameters;
 using LibraryManagement.API.RequestParameters.Enums;
@@ -156,12 +157,7 @@ namespace LibraryManagement.API.Services
                 _ => query.OrderBy(b => b.Id)
             };
 
-            var results = new PagedResult<ReadBookDto>(
-                books.Select(mapper.ToReadDto).ToList(), 
-                totalCount,
-                pagination);
-
-            return results;
+            return await query.ToPagedResult(pagination, author => mapper.ToReadDto(author));
         }
 
 

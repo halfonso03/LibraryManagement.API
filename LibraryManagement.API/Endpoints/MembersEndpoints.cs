@@ -69,18 +69,13 @@ public static class MembersEndpoints
             PageSize = pageSize
         };
 
-        var membersQuery = dbContext.Members.AsQueryable();
-        var totalCount = await membersQuery.CountAsync();
-        var totalPages = (int)Math.Ceiling(totalCount / (double)pagination.PageSize);
-        var members = await membersQuery
-            .OrderBy(x => x.Id)
-            .Skip((pagination.PageNumber - 1) * pagination.PageSize)
-            .Take(pagination.PageSize)
-            .ToListAsync();
+        var query = dbContext.Members.AsQueryable();
 
-        httpContext.Response.AppendPaginationHeaders(totalCount, totalPages);
+        var pagedResults = await query.ToPagedResult(pagination, mapper.ToReadDto);
 
-        return TypedResults.Ok(members.Select(mapper.ToReadDto).ToList());
+        httpContext.Response.AppendPaginationHeaders(pagedResults);
+
+        return TypedResults.Ok(pagedResults.Items);
     }
 
     private static async Task<Results<Ok<ReadMemberDto>, ProblemHttpResult>> GetById(

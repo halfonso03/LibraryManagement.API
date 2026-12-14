@@ -9,7 +9,7 @@ namespace LibraryManagement.API.Extensions
             this HttpResponse response,
             PagedResult<T> pagedResult) 
         {
-            AppendPaginationHeaders(response, pagedResult.TotalPages, pagedResult.TotalCount);
+            AppendPaginationHeaders(response, pagedResult.TotalCount, pagedResult.TotalPages);
         }
 
         public static void AppendPaginationHeaders(

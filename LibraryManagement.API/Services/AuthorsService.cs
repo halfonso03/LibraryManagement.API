@@ -3,6 +3,7 @@ using LibraryManagement.API.CustomResults;
 using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Authors;
 using LibraryManagement.API.Errors;
+using LibraryManagement.API.Extensions;
 using LibraryManagement.API.Mapping;
 using LibraryManagement.API.RequestParameters;
 using LibraryManagement.API.Services.Contracts;
@@ -36,21 +37,7 @@ public class AuthorsService(
             .OrderBy(author => author.Id)
             .AsQueryable();
 
-        var totalCount = await query.CountAsync();
-
-        var authors = await query
-            .Skip((pagination.PageNumber - 1) * pagination.PageSize)
-            .Take(pagination.PageSize)
-            .ToListAsync();
-
-        var readDtos = authors
-            .Select(mapper.ToReadDto)
-            .ToList();
-
-        return new PagedResult<ReadAuthorDto>(
-            readDtos,
-            totalCount,
-            pagination);
+        return await query.ToPagedResult(pagination, author => mapper.ToReadDto(author));
     }
 
     public async Task<ErrorOr<ReadAuthorDetailDto>> CreateAsync(CreateAuthorDto authorDto)

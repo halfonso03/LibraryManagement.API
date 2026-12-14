@@ -4,6 +4,7 @@ using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Loans;
 using LibraryManagement.API.Entities;
 using LibraryManagement.API.Errors;
+using LibraryManagement.API.Extensions;
 using LibraryManagement.API.Mapping;
 using LibraryManagement.API.RequestParameters;
 using LibraryManagement.API.RequestParameters.Enums;
@@ -58,23 +59,7 @@ namespace LibraryManagement.API.Services
                 _ => query.OrderBy(b => b.Id)
             };
 
-
-
-            var totalCount = await query.CountAsync();
-
-            var loans = await query
-             .Skip((pagination.PageNumber - 1) * pagination.PageSize)
-             .Take(pagination.PageSize)
-             .ToListAsync();
-
-            var readDtos = loans
-                .Select(mapper.ToReadDto)
-                .ToList();
-
-            return new PagedResult<ReadLoanDto>(
-                readDtos,
-                totalCount,
-                pagination);
+            return await query.ToPagedResult(pagination, author => mapper.ToReadDto(author));
         }
 
         public async Task<ErrorOr<ReadLoanDto>> GetByIdAsync(int id)

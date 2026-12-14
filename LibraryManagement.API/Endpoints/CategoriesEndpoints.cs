@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace LibraryManagement.API.Endpoints;
 
@@ -33,7 +34,7 @@ public static class CategoriesEndpoints
             .WithName("GetCategoryById")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        group.MapGet("/{id:int}/books", GetBooksByCategoryId)
+        group.MapGet("/{id:int}/books", GetBooksByCategory)
            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPost("/", Create)
@@ -53,9 +54,8 @@ public static class CategoriesEndpoints
                 .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
-    private static async Task<Results<Ok<List<ReadBookDto>>, ProblemHttpResult>> GetBooksByCategoryId(
+    private static async Task<Results<Ok<List<ReadBookDto>>, ProblemHttpResult>> GetBooksByCategory(
         int id,
-        
         BookMapper mapper,
         LibraryDbContext dbContext,
         HttpContext httpContext,
@@ -77,20 +77,19 @@ public static class CategoriesEndpoints
             return CategoryErrors.NotFound(id);
         }
 
-        var books = dbContext.Books
+        var query = dbContext.Books
+            .Include(x => x.Category)
+            .Include(x => x.Authors.OrderBy(y => y.Id))
             .Where(b => b.CategoryId == id)
-            .OrderBy(x =>x.Title)
-            .Skip((paginationParameters.PageNumber - 1) * paginationParameters.PageSize)
-            .Take(paginationParameters.PageSize)
-            .Select(mapper.ToReadDto)
-            .ToList();
+            .AsQueryable();
 
-        var totalCount = dbContext.Books.Count(b => b.CategoryId == id);
-        var totalPages = (int)Math.Ceiling(totalCount / (double)paginationParameters.PageSize);
 
-        httpContext.Response.AppendPaginationHeaders(totalCount, totalPages);
 
-        return TypedResults.Ok(books);
+        var pagedResults = await query.ToPagedResult(paginationParameters, mapper.ToReadDto);
+
+        httpContext.Response.AppendPaginationHeaders(pagedResults);
+
+        return TypedResults.Ok(pagedResults.Items);
     }
 
     private static async Task<Results<Ok<ReadCategoryDto>, ProblemHttpResult>> GetById(
