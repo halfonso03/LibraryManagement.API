@@ -176,12 +176,12 @@ public static class CategoriesEndpoints
             LibraryDbContext dbContext,
             CategoryMapper mapper)
     {
-        if (string.IsNullOrWhiteSpace(updatedCategory.Name))
-        {
-            return TypedResults.Problem(
-                detail: "Category name cannot be empty",
-                statusCode: StatusCodes.Status400BadRequest);
-        }
+        //if (string.IsNullOrWhiteSpace(updatedCategory.Name) || string.IsNullOrEmpty(updatedCategory.Name))
+        //{
+        //    return TypedResults.Problem(
+        //        detail: "Category name cannot be empty",
+        //        statusCode: StatusCodes.Status400BadRequest);
+        //}
 
         var existsingCategory = await dbContext.Categories.FindAsync(id);
 
@@ -198,7 +198,7 @@ public static class CategoriesEndpoints
         {
             return TypedResults.Problem(
               detail: $"A category with the name {updatedCategory.Name} already exists",
-              statusCode: StatusCodes.Status400BadRequest);
+              statusCode: StatusCodes.Status409Conflict);
         }
         mapper.UpdateEntity(updatedCategory, existsingCategory);
         await dbContext.SaveChangesAsync();

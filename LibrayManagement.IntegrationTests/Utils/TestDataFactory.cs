@@ -21,7 +21,7 @@ public class TestDataFactory (HttpClient _client)
         return createdAuthor;
     }
 
-    public  async Task<ReadBookDto> CreateBookAsync(
+    public async Task<ReadBookDto> CreateBookAsync(
         int[] authorIds,
         int categoryId ,
         string title = "Some Title",
@@ -41,5 +41,14 @@ public class TestDataFactory (HttpClient _client)
         var createdBook = await createBookResponse.ReadPayloadAsync<ReadBookDto>();
 
         return createdBook;
+    }
+
+    public async Task<ReadBookDto> CreateBookAsync(
+      int categoryId,
+      string title = "Some Title",
+      int totalCopies = 3)
+    {
+        var author = await CreateAuthorAsync();
+        return await CreateBookAsync([author.Id], categoryId, title, totalCopies);
     }
 }

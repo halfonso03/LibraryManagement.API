@@ -26,7 +26,8 @@ namespace LibraryManagement.UnitTests.Validators.Categories
         {
             var dto = new CreateCategoryDto { Name = string.Empty };
 
-            var result = _cut.Validate(dto);
+
+            var result = await  _cut.ValidateAsync(dto);
 
             Assert.That(result.IsValid, Is.False);
         }
@@ -36,7 +37,7 @@ namespace LibraryManagement.UnitTests.Validators.Categories
         {
             var dto = new CreateCategoryDto { Name ="History" };
 
-            var result = _cut.Validate(dto);
+            var result = await _cut.ValidateAsync(dto);
 
             Assert.That(result.IsValid, Is.True);
         }
