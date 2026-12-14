@@ -1,4 +1,6 @@
-﻿using FluentValidation;
+﻿using ErrorOr;
+using FluentValidation;
+using LibraryManagement.Api.Errors;
 using LibraryManagement.API.Common;
 using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Books;
@@ -72,9 +74,7 @@ public static class CategoriesEndpoints
 
         if (category is null)
         {
-            return TypedResults.Problem(
-                detail: $"A category with id {id} cannot be empty.",
-                statusCode: StatusCodes.Status404NotFound);
+            return CategoryErrors.NotFound(id);
         }
 
         var books = dbContext.Books
@@ -87,9 +87,8 @@ public static class CategoriesEndpoints
 
         var totalCount = dbContext.Books.Count(b => b.CategoryId == id);
         var totalPages = (int)Math.Ceiling(totalCount / (double)paginationParameters.PageSize);
-        
-        httpContext.Response.Headers.Append(ResponseHeaders.TotalCount, totalCount.ToString());
-        httpContext.Response.Headers.Append(ResponseHeaders.TotalPages, totalPages.ToString());
+
+        httpContext.Response.AppendPaginationHeaders(totalCount, totalPages);
 
         return TypedResults.Ok(books);
     }
@@ -103,9 +102,7 @@ public static class CategoriesEndpoints
 
         if (category is null)
         {
-            return TypedResults.Problem(
-                detail: $"A category with id {id} cannot be empty.",
-                statusCode: StatusCodes.Status404NotFound);
+            return CategoryErrors.NotFound(id);
         }
 
         return TypedResults.Ok(mapper.ToReadDto(category));
@@ -129,9 +126,7 @@ public static class CategoriesEndpoints
 
         if (await dbContext.Categories.AnyAsync(c => c.Name == createDto.Name))
         {
-            return TypedResults.Problem(
-                detail: $"A category with the name: {createDto.Name} already exists.",
-                statusCode: StatusCodes.Status409Conflict);
+            return CategoryErrors.NameAlreadyTaken(createDto.Name);
         }
 
         var category = mapper.ToEntity(createDto);
@@ -152,17 +147,13 @@ public static class CategoriesEndpoints
 
         if (categoryToDelete is null)
         {
-            return TypedResults.Problem(
-                detail: $"The category with id {id} could not be found.",
-                statusCode: StatusCodes.Status404NotFound);
+            return CategoryErrors.NotFound(id);
         }
 
         var hasBooks = await dbContext.Books.AnyAsync(b => b.CategoryId == id);
         if (hasBooks)
         {
-            return TypedResults.Problem(
-                detail: $"Cannot delete category with id {id} because it has associated books.",
-                statusCode: StatusCodes.Status409Conflict);
+            return CategoryErrors.HasBooksAssigned(id);
         }
 
         dbContext.Categories.Remove(categoryToDelete);
@@ -187,19 +178,17 @@ public static class CategoriesEndpoints
 
         if (existsingCategory is null)
         {
-            return TypedResults.Problem(
-                detail: $"A category with Id {id} has not been found",
-                statusCode: StatusCodes.Status404NotFound);
+            return CategoryErrors.NotFound(id);
+
         }
 
         if (await dbContext.Categories.AnyAsync(c => 
             c.Id != id &&
             c.Name == updatedCategory.Name))
         {
-            return TypedResults.Problem(
-              detail: $"A category with the name {updatedCategory.Name} already exists",
-              statusCode: StatusCodes.Status409Conflict);
+            return CategoryErrors.NameAlreadyTaken(updatedCategory.Name);
         }
+
         mapper.UpdateEntity(updatedCategory, existsingCategory);
         await dbContext.SaveChangesAsync();
 

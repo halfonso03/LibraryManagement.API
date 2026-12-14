@@ -5,7 +5,7 @@ namespace LibraryManagement.API.CustomResults
     public record PagedResult<T>(
         List<T> Items,
         int TotalCount,
-        PaginationParameters PaginationParameters) where T : class
+        PaginationParameters PaginationParameters)
     {
         public int TotalPages => (int)Math.Ceiling((double)TotalCount / PaginationParameters.PageSize);
     };

@@ -3,6 +3,7 @@ using LibraryManagement.API.Common;
 using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Loans;
 using LibraryManagement.API.DTOs.Loans;
+using LibraryManagement.API.Extensions;
 using LibraryManagement.API.Filters;
 using LibraryManagement.API.RequestParameters;
 using LibraryManagement.API.RequestParameters.Enums;
@@ -51,8 +52,7 @@ public class LoansController(ILoansService loansService) : WebApi
             var error = Problem(result.FirstError);
         }
 
-        Response.Headers.Append(ResponseHeaders.TotalCount, result.Value.TotalCount.ToString());
-        Response.Headers.Append(ResponseHeaders.TotalPages, result.Value.TotalPages.ToString());
+        Response.AppendPaginationHeaders(result.Value);
 
         return Ok(result.Value.Items);
 

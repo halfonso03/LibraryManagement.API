@@ -1,4 +1,5 @@
 using ErrorOr;
+using LibraryManagement.API.CustomResults;
 using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Authors;
 using LibraryManagement.API.Errors;
@@ -28,16 +29,28 @@ public class AuthorsService(
         return mapper.ToReadDetailDto(author);
     }
 
-    public async Task<ErrorOr<List<ReadAuthorDto>>> GetAllAsync(
-        PaginationParameters pagination)
+    public async Task<ErrorOr<PagedResult<ReadAuthorDto>>> GetAllAsync(
+      PaginationParameters pagination)
     {
-        var authors = await dbContext.Authors
+        var query = dbContext.Authors
             .OrderBy(author => author.Id)
+            .AsQueryable();
+
+        var totalCount = await query.CountAsync();
+
+        var authors = await query
             .Skip((pagination.PageNumber - 1) * pagination.PageSize)
             .Take(pagination.PageSize)
             .ToListAsync();
 
-        return authors.Select(mapper.ToReadDto).ToList();
+        var readDtos = authors
+            .Select(mapper.ToReadDto)
+            .ToList();
+
+        return new PagedResult<ReadAuthorDto>(
+            readDtos,
+            totalCount,
+            pagination);
     }
 
     public async Task<ErrorOr<ReadAuthorDetailDto>> CreateAsync(CreateAuthorDto authorDto)

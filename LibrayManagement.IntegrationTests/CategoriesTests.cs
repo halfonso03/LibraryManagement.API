@@ -8,8 +8,6 @@ using System.Net.Http.Json;
 
 namespace LibrayManagement.IntegrationTests
 {
-
-
     [TestFixture]
     public class CategoriesTests : IntegrationTestBase
     {

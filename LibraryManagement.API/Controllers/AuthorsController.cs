@@ -1,4 +1,5 @@
 ﻿using LibraryManagement.API.DTOs.Authors;
+using LibraryManagement.API.Extensions;
 using LibraryManagement.API.Filters;
 using LibraryManagement.API.RequestParameters;
 using LibraryManagement.API.Services.Contracts;
@@ -39,6 +40,8 @@ public class AuthorsController(IAuthorService authorService) : WebApi
         {
             return Problem(result.FirstError);
         }
+
+        Response.AppendPaginationHeaders(result.Value);
 
         return Ok(result.Value);
     }
@@ -97,23 +100,10 @@ public class AuthorsController(IAuthorService authorService) : WebApi
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ReadAuthorDetailDto>> Patch(int id, JsonPatchDocument<PatchAuthorDto> patchDocument)
     {
-        
-        var patchDto = new PatchAuthorDto();
-
-        // validate in case there is a path that does not exist in the PatchAuthorDto
-        patchDocument.ApplyTo(patchDto, jsonPatchError =>
-        {
-            ModelState.AddModelError(
-                jsonPatchError.AffectedObject.GetType().Name, 
-                jsonPatchError.ErrorMessage);
-        });
-
-        // validate the model state after applying the patch document based on the validation attributes in the PatchAuthorDto
-        if (!TryValidateModel(patchDocument))
+        if (!IsPatchDocumentValid(patchDocument))
         {
             return ValidationProblem(ModelState);
         }
-
 
         var result = await authorService.PatchAsync(id, patchDocument);
 
@@ -123,5 +113,18 @@ public class AuthorsController(IAuthorService authorService) : WebApi
         }
 
         return Ok(result.Value);
+    }
+
+    private bool IsPatchDocumentValid(JsonPatchDocument<PatchAuthorDto> patchDocument)
+    {
+
+        var patchDto = new PatchAuthorDto();
+        patchDocument.ApplyTo(patchDto, jsonPatchError =>
+        {
+            ModelState.AddModelError(
+                jsonPatchError.AffectedObject.GetType().Name,
+                jsonPatchError.ErrorMessage);
+        });
+        return TryValidateModel(patchDto);
     }
 }

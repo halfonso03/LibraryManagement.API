@@ -2,6 +2,8 @@ using LibraryManagement.API.Common;
 using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Loans;
 using LibraryManagement.API.DTOs.Members;
+using LibraryManagement.API.Errors;
+using LibraryManagement.API.Extensions;
 using LibraryManagement.API.Filters;
 using LibraryManagement.API.Mapping;
 using LibraryManagement.API.RequestParameters;
@@ -76,8 +78,7 @@ public static class MembersEndpoints
             .Take(pagination.PageSize)
             .ToListAsync();
 
-        httpContext.Response.Headers.Append(ResponseHeaders.TotalCount, totalCount.ToString());
-        httpContext.Response.Headers.Append(ResponseHeaders.TotalPages, totalPages.ToString());
+        httpContext.Response.AppendPaginationHeaders(totalCount, totalPages);
 
         return TypedResults.Ok(members.Select(mapper.ToReadDto).ToList());
     }
@@ -91,9 +92,7 @@ public static class MembersEndpoints
 
         if (member is null)
         {
-            return TypedResults.Problem(
-                detail: $"A member with ID {id} was not found.",
-                statusCode: StatusCodes.Status404NotFound);
+            return MemberErrors.NotFound(id);
         }
 
         return TypedResults.Ok(mapper.ToReadDto(member));
@@ -172,9 +171,7 @@ public static class MembersEndpoints
 
         if (hasActiveLoans)
         {
-            return TypedResults.Problem(
-                detail: $"A memeber with id {id} cannot be deactivated because that have active loans",
-                statusCode: StatusCodes.Status409Conflict);
+            return MemberErrors.HasActiveLoans(id);
         }
 
         return await SetMemberActiveStatus(id, false, dbContext);
