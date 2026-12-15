@@ -19,7 +19,7 @@ public class AuthorsService(
     public async Task<ErrorOr<ReadAuthorDetailDto>> GetByIdAsync(int id)
     {
         var author = await dbContext.Authors
-            .Include(author => author.Books)
+            .Include(author => author.Books.OrderBy(x => x.Id))
             .FirstOrDefaultAsync(author => author.Id == id);
 
         if (author is null)
@@ -34,8 +34,7 @@ public class AuthorsService(
       PaginationParameters pagination)
     {
         var query = dbContext.Authors
-            .OrderBy(author => author.Id)
-            .AsQueryable();
+            .OrderBy(author => author.Id);
 
         return await query.ToPagedResult(pagination, author => mapper.ToReadDto(author));
     }
@@ -58,7 +57,7 @@ public class AuthorsService(
     public async Task<ErrorOr<ReadAuthorDetailDto>> UpdateAsync(int id, UpdateAuthorDto authorDto)
     {
         var existingAuthor = await dbContext.Authors
-            .Include(author => author.Books)
+            .Include(author => author.Books.OrderBy(x => x.Id))
             .FirstOrDefaultAsync(author => author.Id == id);
 
         if (existingAuthor is null)
@@ -97,7 +96,7 @@ public class AuthorsService(
     public async Task<ErrorOr<ReadAuthorDetailDto>> PatchAsync(int id, JsonPatchDocument<PatchAuthorDto> patchDocument)
     {
         var existingAuthor = await dbContext.Authors
-           .Include(author => author.Books)
+           .Include(author => author.Books.OrderBy(x => x.Id))
            .FirstOrDefaultAsync(author => author.Id == id);
 
         if (existingAuthor is null)

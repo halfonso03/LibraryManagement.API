@@ -4,6 +4,7 @@ using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Categories;
 using LibraryManagement.API.DTOs.Members;
 using LibraryManagement.API.Endpoints;
+using LibraryManagement.API.Entities;
 using LibraryManagement.API.Filters;
 using LibraryManagement.API.Mapping;
 using LibraryManagement.API.Middleware;
@@ -11,6 +12,7 @@ using LibraryManagement.API.Services;
 using LibraryManagement.API.Services.Contracts;
 using LibraryManagement.API.Validators.Categories;
 using LibraryManagement.API.Validators.Members;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Scalar.AspNetCore;
@@ -25,6 +27,12 @@ builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddDbContext<LibraryDbContext>(options =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("LibraryDb")));
+builder.Services
+    .AddIdentityCore<ApplicationUser>()
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<LibraryDbContext>();
+
+
 builder.Services.AddScoped<AuthorMapper>();
 builder.Services.AddScoped<CategoryMapper>();
 builder.Services.AddScoped<BookMapper>();

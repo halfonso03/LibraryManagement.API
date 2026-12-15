@@ -81,9 +81,7 @@ public static class CategoriesEndpoints
             .Include(x => x.Category)
             .Include(x => x.Authors.OrderBy(y => y.Id))
             .Where(b => b.CategoryId == id)
-            .AsQueryable();
-
-
+            .OrderBy(x => x.Id);
 
         var pagedResults = await query.ToPagedResult(paginationParameters, mapper.ToReadDto);
 
@@ -111,8 +109,8 @@ public static class CategoriesEndpoints
         LibraryDbContext dbContext,
         CategoryMapper mapper)
     {
-        var categories = await dbContext.Categories.ToListAsync();
-        var readDtos = categories.Select(mapper.ToReadDto).OrderBy(x => x.Name).ToList();
+        var categories = await dbContext.Categories.OrderBy(x => x.Name).ToListAsync();
+        var readDtos = categories.Select(mapper.ToReadDto).ToList();
 
         return TypedResults.Ok(readDtos);
     }

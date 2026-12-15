@@ -69,7 +69,7 @@ public static class MembersEndpoints
             PageSize = pageSize
         };
 
-        var query = dbContext.Members.AsQueryable();
+        var query = dbContext.Members.OrderBy(x => x.Id);
 
         var pagedResults = await query.ToPagedResult(pagination, mapper.ToReadDto);
 
@@ -109,8 +109,10 @@ public static class MembersEndpoints
 
         var loans = await dbContext.Loans
             .Include(x => x.Member)
+            .Include(x => x.Book)
             .Where(x => x.MemberId == id)
             .OrderByDescending(x => x.LoanDate)
+            .ThenByDescending(x => x.Id)
             .ToListAsync();
 
         var loanDtos = loans.Select(mapper.ToReadDto).ToList();

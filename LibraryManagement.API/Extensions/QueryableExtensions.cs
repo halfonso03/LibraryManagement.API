@@ -7,7 +7,7 @@ namespace LibraryManagement.API.Extensions
     public static class QueryableExtensions
     {
         public static async Task<PagedResult<TReadDto>> ToPagedResult<TEntity, TReadDto>(
-            this IQueryable<TEntity> query,
+            this IOrderedQueryable<TEntity> query,
             PaginationParameters paginationParameters,
             Func<TEntity, TReadDto> converter)
         {

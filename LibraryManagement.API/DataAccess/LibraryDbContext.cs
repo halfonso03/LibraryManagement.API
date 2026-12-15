@@ -1,9 +1,10 @@
 ﻿using LibraryManagement.API.Entities;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace LibraryManagement.API.DataAccess;
 
-public class LibraryDbContext : DbContext
+public class LibraryDbContext : IdentityDbContext<ApplicationUser>
 {
 
     public LibraryDbContext(
@@ -17,5 +18,11 @@ public class LibraryDbContext : DbContext
     public DbSet<Member> Members => Set<Member>();
     public DbSet<Book> Books => Set<Book>();
     public DbSet<Loan> Loans => Set<Loan>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+    }
 
 }

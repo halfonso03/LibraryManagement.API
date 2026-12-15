@@ -21,45 +21,12 @@ namespace LibraryManagement.API.Services
            LoanFilteringParameters filteringParameters,
            SortingParameters<LoanSortBy> sortingParameters)
         {
-
-            var query = dbContext.Loans
+            return await dbContext.Loans
                 .Include(x => x.Member)
                 .Include(x => x.Book)
-                .AsQueryable();
-
-            if (filteringParameters.BookId is not null)
-            {
-                query = query.Where(b => b.BookId == filteringParameters.BookId);
-            }
-
-            if (filteringParameters.MemberId is not null)
-            {
-                query = query.Where(b => b.MemberId == filteringParameters.MemberId);
-            }
-
-            if (filteringParameters.LoanStatus is not null)
-            {
-                query = filteringParameters.LoanStatus switch
-                {
-                    LoanStatus.Active => query.Where(b => b.ReturnDate == null),
-                    LoanStatus.Overdue => query.Where(b => b.ReturnDate == null && b.DueDate < DateOnly.FromDateTime(DateTime.UtcNow)),
-                    LoanStatus.Returned => query.Where(b => b.ReturnDate != null),
-                    _ => query
-                };
-            }
-
-            query = sortingParameters.SortBy switch
-            {
-                LoanSortBy.DueDate => sortingParameters.SortDirection == SortDirection.Asc
-                    ? query.OrderBy(b => b.DueDate)
-                    : query.OrderByDescending(b => b.DueDate),
-                LoanSortBy.LoanDate => sortingParameters.SortDirection == SortDirection.Asc
-                    ? query.OrderBy(b => b.LoanDate)
-                    : query.OrderByDescending(b => b.LoanDate   ),
-                _ => query.OrderBy(b => b.Id)
-            };
-
-            return await query.ToPagedResult(pagination, author => mapper.ToReadDto(author));
+                .ApplyFiltering(filteringParameters)
+                .ApplySorting(sortingParameters)
+                .ToPagedResult(pagination, author => mapper.ToReadDto(author));
         }
 
         public async Task<ErrorOr<ReadLoanDto>> GetByIdAsync(int id)

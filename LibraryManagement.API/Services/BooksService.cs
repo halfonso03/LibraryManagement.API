@@ -22,7 +22,7 @@ namespace LibraryManagement.API.Services
         {
             var book = await dbContext.Books
                 .Include(x => x.Category)
-                .Include(x => x.Authors)
+                .Include(x => x.Authors.OrderBy(x => x.Id))
                 .FirstOrDefaultAsync(book => book.Id == id);
 
             if (book is null)
@@ -57,6 +57,7 @@ namespace LibraryManagement.API.Services
             var uniqueAuthorIds = updateDto.AuthorIds.Distinct().ToList();
             var authors = await dbContext.Authors
                 .Where(author => uniqueAuthorIds.Contains(author.Id))
+                .OrderBy(x => x.Id)
                 .ToListAsync();
 
             if (authors.Count != uniqueAuthorIds.Count)
@@ -116,48 +117,12 @@ namespace LibraryManagement.API.Services
             BookFilteringParameters filteringParameters,
             SortingParameters<BookSortBy> sortingParameters)
         {
-
-            var query = dbContext.Books
+            return await dbContext.Books
                 .Include(x => x.Category)
-                .Include(x => x.Authors)
-                .AsQueryable();
-
-            if (filteringParameters.Title is not null)
-            {
-                query = query.Where(b => b.Title.Contains(filteringParameters.Title));
-            }
-
-            if (filteringParameters.AuthorId is not null)
-            {
-                query = query.Where(b => b.Authors.Any(a => a.Id == filteringParameters.AuthorId));
-            }
-
-            if (filteringParameters.CategoryId is not null)
-            {
-                query = query.Where(b => b.CategoryId == filteringParameters.CategoryId);
-            }
-
-
-            var totalCount = await query.CountAsync();
-
-            var books = await query
-                .OrderBy(b => b.Id)
-                .Skip((pagination.PageNumber - 1) * pagination.PageSize)
-                .Take(pagination.PageSize)
-                .ToListAsync();
-
-            query = sortingParameters.SortBy switch
-            {
-                BookSortBy.Title => sortingParameters.SortDirection == SortDirection.Asc
-                    ? query.OrderBy(b => b.Title)
-                    : query.OrderByDescending(b => b.Title),
-                BookSortBy.AvailableCopies => sortingParameters.SortDirection == SortDirection.Asc
-                    ? query.OrderBy(b => b.AvailableCopies)
-                    : query.OrderByDescending(b => b.AvailableCopies),
-                _ => query.OrderBy(b => b.Id)
-            };
-
-            return await query.ToPagedResult(pagination, author => mapper.ToReadDto(author));
+                .Include(x => x.Authors.OrderBy(x => x.Id))
+                .ApplyFiltering(filteringParameters)
+                .ApplySorting(sortingParameters)
+                .ToPagedResult(pagination, author => mapper.ToReadDto(author));
         }
 
 
@@ -172,7 +137,9 @@ namespace LibraryManagement.API.Services
 
             var uniqueAuthorsIds = bookDto.AuthorIds.Distinct().ToList();
             var authors = await dbContext.Authors
-                    .Where(a => uniqueAuthorsIds.Contains(a.Id)).ToListAsync();
+                    .Where(a => uniqueAuthorsIds.Contains(a.Id))
+                    .OrderBy(x => x.Id)
+                    .ToListAsync();
 
             if (authors.Count != uniqueAuthorsIds.Count)
             {
