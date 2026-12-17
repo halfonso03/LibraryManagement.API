@@ -16,4 +16,7 @@ public class Member
 
     public ICollection<Loan> Loans { get; set; } = [];
 
+    [Required]
+    public required string UserId { get; set; }
+
 }

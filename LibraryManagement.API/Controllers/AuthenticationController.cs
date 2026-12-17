@@ -1,0 +1,47 @@
+﻿using LibraryManagement.API.DTOs.Members;
+using LibraryManagement.API.DTOs.Users;
+using LibraryManagement.API.Services.Contracts;
+using Microsoft.AspNetCore.Mvc;
+
+namespace LibraryManagement.API.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class AuthenticationController(
+        IAuthenticationService authenticationService) : WebApi
+    {
+        [HttpPost("register")]
+        [ProducesResponseType(typeof(ReadMemberDto), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        public async Task<ActionResult<ReadMemberDto>> Register(
+            RegisterMemeberUserDto registerDto)
+        {
+            var result = await authenticationService.RegisterMemberAsync(registerDto);
+
+            if (result.IsError)
+            {
+                return Problem(result.FirstError);
+            }
+
+            return CreatedAtRoute(
+                "GetMemberById",
+                new { id = result.Value.Id },
+                result.Value);
+        }
+
+        [HttpPost("login")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        public async Task<ActionResult<string>> Login(LoginDto loginDto)
+        {
+            var result = await authenticationService.LoginAsync(loginDto);
+
+            if (result.IsError)
+            {
+                return Unauthorized(result.FirstError);
+            }
+
+            return Ok(result.Value);
+        }
+    }
+}

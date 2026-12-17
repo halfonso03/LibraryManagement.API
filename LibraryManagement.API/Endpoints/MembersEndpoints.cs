@@ -24,7 +24,9 @@ public static class MembersEndpoints
         group.MapGet("/{id:int}/loans", GetLoans)
             .WithName("GetLoans")
             .Produces<ReadMemberDto>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .RequireAuthorization();
 
         group.MapGet("/", GetAll)
             .WithName("GetMembers")
@@ -34,11 +36,6 @@ public static class MembersEndpoints
             .WithName("GetMemberById")
             .Produces<ReadMemberDto>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound);
-
-        group.MapPost("/", Create)
-            .AddEndpointFilter<ValidationFilter<CreateMemberDto>>()
-            .Produces<ReadMemberDto>(StatusCodes.Status201Created)
-            .ProducesProblem(StatusCodes.Status400BadRequest);
 
         group.MapPut("/{id:int}", Update)
             .AddEndpointFilter<ValidationFilter<UpdateMemberDto>>()
@@ -118,24 +115,6 @@ public static class MembersEndpoints
         var loanDtos = loans.Select(mapper.ToReadDto).ToList();
 
         return TypedResults.Ok(loanDtos);
-    }
-
-
-    private static async Task<Results<CreatedAtRoute<ReadMemberDto>, ProblemHttpResult>> Create(
-        CreateMemberDto createDto,
-        LibraryDbContext dbContext,
-        MemberMapper mapper)
-    {
-        var member = mapper.ToEntity(createDto);
-        member.IsActive = true;
-
-        dbContext.Members.Add(member);
-        await dbContext.SaveChangesAsync();
-
-        return TypedResults.CreatedAtRoute(
-            mapper.ToReadDto(member),
-            "GetMemberById",
-            new { id = member.Id });
     }
 
     private static async Task<Results<Ok<ReadMemberDto>, ProblemHttpResult>> Update(

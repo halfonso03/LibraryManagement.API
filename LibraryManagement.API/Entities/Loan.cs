@@ -18,12 +18,11 @@ public class Loan
     public DateOnly DueDate { get; set; }
     public DateOnly? ReturnDate { get; set; }
 
-    public LoanStatus Status =>
-        ReturnDate == default 
-        ? LoanStatus.Returned 
-        : DueDate < DateOnly.FromDateTime(DateTime.Now) 
-        ? LoanStatus.Overdue 
-        : LoanStatus.Active;
+    public LoanStatus Status => ReturnDate.HasValue
+       ? LoanStatus.Returned
+       : DueDate < DateOnly.FromDateTime(DateTime.Today)
+           ? LoanStatus.Overdue
+           : LoanStatus.Active;
 
 }
 

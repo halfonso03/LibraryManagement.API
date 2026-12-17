@@ -1,7 +1,7 @@
 ﻿using LibraryManagement.API.Common;
 using LibraryManagement.API.DTOs.Books;
 using LibraryManagement.API.DTOs.Categories;
-using LibrayManagement.IntegrationTests.Utils;
+using LibraryManagement.IntegrationTests.Utils;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion.Internal;
 using System.Net;
 using System.Net.Http.Json;
@@ -9,7 +9,7 @@ using System.Net.Http.Json;
 namespace LibrayManagement.IntegrationTests
 {
     [TestFixture]
-    public class CategoriesTests : IntegrationTestBase
+    public class CategoriesTests : IntegrationTestsBase
     {
         protected override string DatabaseName => nameof(CategoriesTests);
         protected override string BaseUrl => "/api/categories";
@@ -38,7 +38,7 @@ namespace LibrayManagement.IntegrationTests
             var getResponse = await GetByIdAsync(999);
 
             Assert.That(getResponse.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
-            await getResponse.AssertThatProblemDetailsContains(999.ToString());
+            await getResponse.AssertThatProblemDetailsContain(999.ToString());
 
         }
 
@@ -102,7 +102,7 @@ namespace LibrayManagement.IntegrationTests
 
             Assert.That(createResponse.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.Conflict));
 
-            await createResponse.AssertThatProblemDetailsContains(CategoryNameHistory);
+            await createResponse.AssertThatProblemDetailsContain(CategoryNameHistory);
         }
 
         [Test]
@@ -131,7 +131,7 @@ namespace LibrayManagement.IntegrationTests
             var getBooksByCategoryResponse = await GetBooksByCategoryAsync(NonExistentCategoryId);
 
             Assert.That(getBooksByCategoryResponse.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
-            await getBooksByCategoryResponse.AssertThatProblemDetailsContains(NonExistentCategoryId.ToString());
+            await getBooksByCategoryResponse.AssertThatProblemDetailsContain(NonExistentCategoryId.ToString());
         }
 
         [Test]
@@ -244,7 +244,7 @@ namespace LibrayManagement.IntegrationTests
 
             Assert.That(updateResponse.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.NotFound));
 
-            await updateResponse.AssertThatProblemDetailsContains(NonExistentCategoryId.ToString());
+            await updateResponse.AssertThatProblemDetailsContain(NonExistentCategoryId.ToString());
         }
 
         [Test]
@@ -275,7 +275,7 @@ namespace LibrayManagement.IntegrationTests
 
             Assert.That(updateResponse.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.Conflict));
 
-            await updateResponse.AssertThatProblemDetailsContains(CategoryNameBiography);
+            await updateResponse.AssertThatProblemDetailsContain(CategoryNameBiography);
 
             await AssertCategoryExistsInTheDatabase(createCategory1.Id, createCategory1.Name);
         }
@@ -303,7 +303,7 @@ namespace LibrayManagement.IntegrationTests
 
             Assert.That(deleteResponse.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.NotFound));
 
-            await deleteResponse.AssertThatProblemDetailsContains(NonExistentCategoryId.ToString());
+            await deleteResponse.AssertThatProblemDetailsContain(NonExistentCategoryId.ToString());
         }
 
 
@@ -315,7 +315,7 @@ namespace LibrayManagement.IntegrationTests
             var deleteResponse = await DeleteAsync(createCategory.Id);
 
             Assert.That(deleteResponse.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-            await deleteResponse.AssertThatProblemDetailsContains(createCategory.Id.ToString());
+            await deleteResponse.AssertThatProblemDetailsContain(createCategory.Id.ToString());
 
             await AssertCategoryExistsInTheDatabase(createCategory.Id, createCategory.Name);
         }

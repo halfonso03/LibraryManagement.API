@@ -1,11 +1,5 @@
 namespace LibraryManagement.API.DTOs.Members;
 
-public record CreateMemberDto
-{
-    public required string FirstName { get; init; }
-    public required string LastName { get; init; }
-}
-
 public record UpdateMemberDto
 {
     public required string FirstName { get; init; }

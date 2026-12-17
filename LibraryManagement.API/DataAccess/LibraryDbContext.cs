@@ -1,4 +1,5 @@
 ﻿using LibraryManagement.API.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,6 +24,26 @@ public class LibraryDbContext : IdentityDbContext<ApplicationUser>
     {
         base.OnModelCreating(builder);
 
-    }
+        builder.Entity<Member>()
+                .HasOne<ApplicationUser>()
+                .WithOne()
+                .HasForeignKey<Member>(member => member.UserId);
 
+        builder.Entity<IdentityRole>()
+            .HasData(
+            new IdentityRole
+            {
+                Id = "67002d5d-791e-4db8-8c50-5066863fe3b7",
+                Name = LibraryManagement.API.Entities.Roles.Member,
+                NormalizedName = LibraryManagement.API.Entities.Roles.Member.ToUpper(),
+                ConcurrencyStamp = "69481146-d760-45ad-bff2-6699873142a5"
+            },
+            new IdentityRole
+            {
+                Id = "3b1d724b-563e-44df-aea3-45755dce1e53",
+                Name = LibraryManagement.API.Entities.Roles.Librarian,
+                NormalizedName = LibraryManagement.API.Entities.Roles.Librarian.ToUpper(),
+                ConcurrencyStamp = "6e9c25ff-9a39-471f-a887-9513714a0a07"
+            });
+    }
 }

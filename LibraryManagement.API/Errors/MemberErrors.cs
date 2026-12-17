@@ -11,7 +11,7 @@ namespace LibraryManagement.API.Errors
 
         public static ProblemHttpResult HasActiveLoans(int id) => TypedResults.Problem(
                 detail: $"A memeber with id {id} cannot be deactivated because that have active loans",
-                statusCode: StatusCodes.Status404NotFound);
+                statusCode: StatusCodes.Status409Conflict);
 
     }
 }

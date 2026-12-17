@@ -223,7 +223,14 @@ namespace LibraryManagement.API.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
 
                     b.ToTable("Members");
                 });
@@ -252,6 +259,22 @@ namespace LibraryManagement.API.Migrations
                         .HasDatabaseName("RoleNameIndex");
 
                     b.ToTable("AspNetRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "67002d5d-791e-4db8-8c50-5066863fe3b7",
+                            ConcurrencyStamp = "69481146-d760-45ad-bff2-6699873142a5",
+                            Name = "Member",
+                            NormalizedName = "MEMBER"
+                        },
+                        new
+                        {
+                            Id = "3b1d724b-563e-44df-aea3-45755dce1e53",
+                            ConcurrencyStamp = "6e9c25ff-9a39-471f-a887-9513714a0a07",
+                            Name = "Librarian",
+                            NormalizedName = "LIBRARIAN"
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -403,6 +426,15 @@ namespace LibraryManagement.API.Migrations
                     b.Navigation("Book");
 
                     b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("LibraryManagement.API.Entities.Member", b =>
+                {
+                    b.HasOne("LibraryManagement.API.Entities.ApplicationUser", null)
+                        .WithOne()
+                        .HasForeignKey("LibraryManagement.API.Entities.Member", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

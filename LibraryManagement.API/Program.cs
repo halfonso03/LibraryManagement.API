@@ -1,5 +1,5 @@
 using FluentValidation;
-
+using LibraryManagement.Api.Common;
 using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Categories;
 using LibraryManagement.API.DTOs.Members;
@@ -12,11 +12,14 @@ using LibraryManagement.API.Services;
 using LibraryManagement.API.Services.Contracts;
 using LibraryManagement.API.Validators.Categories;
 using LibraryManagement.API.Validators.Members;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using System.Diagnostics;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,7 +43,6 @@ builder.Services.AddScoped<MemberMapper>();
 builder.Services.AddScoped<LoanMapper>();
 builder.Services.AddScoped<IValidator<CreateCategoryDto>, CreateCategoryDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateCategoryDto>, UpdateCategoryDtoValidator>();
-builder.Services.AddScoped<IValidator<CreateMemberDto>, CreateMemberDtoValidator>();
 builder.Services.AddScoped<IValidator<UpdateMemberDto>, UpdateMemberDtoValidator>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -48,11 +50,43 @@ builder.Services.AddScoped<LogActionFilter>();
 builder.Services.AddScoped<IBookService, BooksService>();
 builder.Services.AddScoped<IAuthorService, AuthorsService>();
 builder.Services.AddScoped<ILoansService, LoansService>();
+builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
+builder.Services.Configure<JwtSettings>(
+    builder.Configuration.GetSection("JwtSettings"));
+
+var jwtSettings = builder.Configuration.GetSection("JwtSettings")
+        .Get<JwtSettings>();
+
+if (jwtSettings is null)
+{
+    throw new InvalidOperationException("JwtSettings section is not configured.");
+}
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddJwtBearer(options =>
+        {
+            options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = true,
+                ValidIssuer = jwtSettings.Issuer,
+                ValidAudience = jwtSettings.Audience,
+                IssuerSigningKey = new SymmetricSecurityKey (
+                    Encoding.UTF8.GetBytes(jwtSettings.Key)),
+                ClockSkew = TimeSpan.Zero
+            };
+        });
+
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseMiddleware<RequestTimingMiddleware>();
 
 if (app.Environment.IsDevelopment())
