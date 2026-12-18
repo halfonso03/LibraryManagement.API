@@ -7,7 +7,10 @@ namespace LibraryManagement.API.Services.Contracts
     public interface IAuthenticationService
     {
         Task<ErrorOr<ReadMemberDto>> RegisterMemberAsync(
-            RegisterMemeberUserDto registerDto);
+            RegisterMemberUserDto registerDto);
+
+        Task<ErrorOr<Created>> RegisterLibrarianAsync(
+            RegisterLibrarianUserDto registerDto);
 
         Task<ErrorOr<string>> LoginAsync(
             LoginDto loginDto);

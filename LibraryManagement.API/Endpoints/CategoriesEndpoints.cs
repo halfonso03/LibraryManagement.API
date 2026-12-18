@@ -5,6 +5,7 @@ using LibraryManagement.API.Common;
 using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Books;
 using LibraryManagement.API.DTOs.Categories;
+using LibraryManagement.API.Entities;
 using LibraryManagement.API.Extensions;
 using LibraryManagement.API.Filters;
 using LibraryManagement.API.Mapping;
@@ -40,18 +41,29 @@ public static class CategoriesEndpoints
         group.MapPost("/", Create)
              .AddEndpointFilter<ValidationFilter<CreateCategoryDto>>()
              .ProducesProblem(StatusCodes.Status400BadRequest)
-             .ProducesProblem(StatusCodes.Status409Conflict);
+             .ProducesProblem(StatusCodes.Status409Conflict)
+             .ProducesProblem(StatusCodes.Status401Unauthorized)
+             .ProducesProblem(StatusCodes.Status403Forbidden)
+             .RequireAuthorization(Roles.Librarian);
 
         group.MapPut("/{id:int}", Update)
                 .AddEndpointFilter<ValidationFilter<UpdateCategoryDto>>()
                 .ProducesProblem(StatusCodes.Status400BadRequest)
                 .ProducesProblem(StatusCodes.Status404NotFound)
-                .ProducesProblem(StatusCodes.Status409Conflict);
+                .ProducesProblem(StatusCodes.Status409Conflict)
+                .ProducesProblem(StatusCodes.Status401Unauthorized)
+                .ProducesProblem(StatusCodes.Status403Forbidden)
+                .RequireAuthorization(Roles.Librarian);
+
 
         group.MapDelete("/{id:int}", Delete)
                 .Produces(StatusCodes.Status204NoContent)
                 .ProducesProblem(StatusCodes.Status404NotFound)
-                .ProducesProblem(StatusCodes.Status409Conflict);
+                .ProducesProblem(StatusCodes.Status409Conflict)
+                .ProducesProblem(StatusCodes.Status401Unauthorized)
+                .ProducesProblem(StatusCodes.Status403Forbidden)
+                .RequireAuthorization(Roles.Librarian);
+
     }
 
     private static async Task<Results<Ok<List<ReadBookDto>>, ProblemHttpResult>> GetBooksByCategory(

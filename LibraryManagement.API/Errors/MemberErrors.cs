@@ -1,4 +1,5 @@
 ﻿using ErrorOr;
+using LibraryManagement.API.DTOs.Loans;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace LibraryManagement.API.Errors
@@ -13,5 +14,8 @@ namespace LibraryManagement.API.Errors
                 detail: $"A memeber with id {id} cannot be deactivated because that have active loans",
                 statusCode: StatusCodes.Status409Conflict);
 
+        public static ProblemHttpResult Forbidden() => TypedResults.Problem(
+            detail: $"The current user is not allowed to access this resoruce.",
+            statusCode: StatusCodes.Status409Conflict);
     }
 }

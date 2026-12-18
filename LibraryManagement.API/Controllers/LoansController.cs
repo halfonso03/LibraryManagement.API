@@ -1,19 +1,16 @@
 ﻿using ErrorOr;
-using LibraryManagement.API.Common;
-using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Loans;
-using LibraryManagement.API.DTOs.Loans;
+using LibraryManagement.API.Entities;
 using LibraryManagement.API.Extensions;
-using LibraryManagement.API.Filters;
 using LibraryManagement.API.RequestParameters;
 using LibraryManagement.API.RequestParameters.Enums;
 using LibraryManagement.API.Services.Contracts;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace LibraryManagement.API.Controllers;
 
+[Authorize(Roles = Roles.Librarian)]
 [ApiController]
 [Route("api/[controller]")]
 public class LoansController(ILoansService loansService) : WebApi
@@ -62,6 +59,8 @@ public class LoansController(ILoansService loansService) : WebApi
     [ProducesResponseType(typeof(ReadLoanDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<ReadLoanDto>> Create(CreateLoanDto bookDto)
     {
         var result = await loansService.CreateAsync(bookDto);
@@ -78,6 +77,8 @@ public class LoansController(ILoansService loansService) : WebApi
     [ProducesResponseType(typeof(ReadLoanDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<ReadLoanDto>> Return(int id)
     {
         ErrorOr<ReadLoanDto> result = await loansService.ReturnAsync(id);

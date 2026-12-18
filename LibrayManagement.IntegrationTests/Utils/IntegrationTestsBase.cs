@@ -1,6 +1,10 @@
 ﻿using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Categories;
+using LibraryManagement.API.DTOs.Users;
+using LibraryManagement.API.Entities;
+using LibraryManagement.API.Services.Contracts;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +13,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
 namespace LibraryManagement.IntegrationTests.Utils;
@@ -18,10 +23,10 @@ public abstract class IntegrationTestsBase
     protected WebApplicationFactory<Program> Factory;
     protected HttpClient Client;
     protected TestDataFactory TestDataFactory;
-
     protected abstract string DatabaseName { get;  }
     protected virtual string BaseUrl { get; } = string.Empty;
-    
+    protected string LibrarianEmail = "admin@library.com";
+    protected string LibrarianPassword = "Pa$$word#1";
 
     [OneTimeSetUp]
     public void Setup()
@@ -37,7 +42,12 @@ public abstract class IntegrationTestsBase
                     services.AddDbContext<LibraryDbContext>(options =>
                         options.UseInMemoryDatabase(DatabaseName).ConfigureWarnings(
                                 warning => warning.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
+                    services.Configure<PasswordHasherOptions>(options => options.IterationCount = 1);
                 });
+
+                builder.UseSetting(
+                    "JwtSettings:Key",
+                    "integraton-test-signing-key-at-least-32-bytes-long");
             });
 
         Client = Factory.CreateClient();
@@ -53,6 +63,56 @@ public abstract class IntegrationTestsBase
 
         await dbContext.Database.EnsureDeletedAsync();
         await dbContext.Database.EnsureCreatedAsync();
+
+        await CreateLibrarianAsync();
+        var librarianToken = await LoginAsync(LibrarianEmail, LibrarianPassword);
+
+        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", librarianToken);
+    }
+
+    private async Task<string?> LoginAsync(string librarianEmail, string librarianPassword)
+    {
+        var loginDto = new LoginDto() { Email = librarianEmail, Password = librarianPassword };
+
+        using var scope = Factory.Services.CreateScope();
+        var authenticationService = scope.ServiceProvider.GetRequiredService<IAuthenticationService>();
+
+        var result = await authenticationService.LoginAsync(loginDto);
+        return result.Value;
+    }
+
+    protected async Task<HttpClient> CreateAuthenticatedClientAsync(string email, string password)
+    {
+        var token = await LoginAsync(email, password);
+        var authenticatedClient = Factory.CreateClient();
+        authenticatedClient.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", token);
+
+        return authenticatedClient;
+    }
+
+    private async Task CreateLibrarianAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+
+
+        if (!await userManager.Users.AnyAsync(x => x.UserName == LibrarianEmail))
+        {
+            var librarian = new ApplicationUser
+            {
+                Email = LibrarianEmail,
+                UserName = LibrarianEmail
+            };
+
+            await roleManager.CreateAsync(new IdentityRole(Roles.Librarian));
+            await roleManager.CreateAsync(new IdentityRole(Roles.Member));
+
+            await userManager.CreateAsync(librarian, LibrarianPassword);
+            await userManager.AddToRoleAsync(librarian, Roles.Librarian);
+        }
     }
 
     [OneTimeTearDown]

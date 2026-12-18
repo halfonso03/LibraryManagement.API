@@ -8,6 +8,7 @@ using LibraryManagement.API.Errors;
 using LibraryManagement.API.Mapping;
 using LibraryManagement.API.Services.Contracts;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion.Internal;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -72,36 +73,30 @@ namespace LibraryManagement.API.Services
 
         }
 
-        public async Task<ErrorOr<ReadMemberDto>> RegisterMemberAsync(RegisterMemeberUserDto registerDto)
+        public async Task<ErrorOr<ReadMemberDto>> RegisterMemberAsync(RegisterMemberUserDto registerDto)
         {
 
             using var transaction = await dbContext.Database.BeginTransactionAsync();
 
-            var user = new ApplicationUser
-            {
-                Email = registerDto.Email,
-                UserName = registerDto.Email
-            };
+            var userRegistrationResult = await RegisterUserAsync(
+               registerDto.Email,
+               registerDto.Password,
+               Roles.Member);
 
-            var result = await userManager.CreateAsync(user, registerDto.Password);
-
-            if (!result.Succeeded)
+            if (userRegistrationResult.IsError)
             {
-                return AuthenticationErrors.RegistrationFailed(
-                    result.Errors.First().Description);
+                return userRegistrationResult.FirstError;
             }
 
-            await userManager.AddToRoleAsync(user, Roles.Member);
+            var user = userRegistrationResult.Value;
 
-
-            var member = new Member
+            Member member = new Member
             {
                 FirstName = registerDto.FirstName,
                 LastName = registerDto.LastName,
                 IsActive = true,
-                UserId = user.Id
+                UserId = userRegistrationResult.Value.Id
             };
-
 
             dbContext.Members.Add(member);
 
@@ -109,7 +104,40 @@ namespace LibraryManagement.API.Services
 
             await transaction.CommitAsync();
 
-            return mapper.ToReadDto(member); 
+            return mapper.ToReadDto(member);
+        }
+
+        private async Task<ErrorOr<ApplicationUser>> RegisterUserAsync(
+            string email, string password, string role)
+        {
+            var user = new ApplicationUser
+            {
+                Email = email,
+                UserName = email
+            };
+
+            var result = await userManager.CreateAsync(user, password);
+
+
+            await userManager.AddToRoleAsync(user, role);
+
+            return user;
+        }
+
+        public async Task<ErrorOr<Created>> RegisterLibrarianAsync(
+            RegisterLibrarianUserDto registerDto)
+        {
+            var userRegistrationResult = await RegisterUserAsync(
+                registerDto.Email,
+                registerDto.Password,
+                Roles.Librarian);
+
+            if (userRegistrationResult.IsError)
+            {
+                return userRegistrationResult.FirstError;
+            }
+
+            return Result.Created;
         }
     }
 }

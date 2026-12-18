@@ -1,6 +1,8 @@
 ﻿using LibraryManagement.API.DTOs.Members;
 using LibraryManagement.API.DTOs.Users;
+using LibraryManagement.API.Entities;
 using LibraryManagement.API.Services.Contracts;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LibraryManagement.API.Controllers
@@ -14,7 +16,7 @@ namespace LibraryManagement.API.Controllers
         [ProducesResponseType(typeof(ReadMemberDto), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<ReadMemberDto>> Register(
-            RegisterMemeberUserDto registerDto)
+            RegisterMemberUserDto registerDto)
         {
             var result = await authenticationService.RegisterMemberAsync(registerDto);
 
@@ -27,6 +29,25 @@ namespace LibraryManagement.API.Controllers
                 "GetMemberById",
                 new { id = result.Value.Id },
                 result.Value);
+        }
+
+        [Authorize(Roles = Roles.Librarian)]
+        [HttpPost("register-librarian")]
+        [ProducesResponseType(typeof(ReadMemberDto), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        public async Task<ActionResult> RegisterLibrarian(
+                        RegisterLibrarianUserDto registerDto)
+        {
+            var result = await authenticationService.RegisterLibrarianAsync(registerDto);
+
+            if (result.IsError)
+            {
+                return Problem(result.FirstError);
+            }
+
+            return StatusCode(StatusCodes.Status201Created);
         }
 
         [HttpPost("login")]

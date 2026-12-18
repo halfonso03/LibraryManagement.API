@@ -2,6 +2,7 @@ using LibraryManagement.API.Common;
 using LibraryManagement.API.DataAccess;
 using LibraryManagement.API.DTOs.Loans;
 using LibraryManagement.API.DTOs.Members;
+using LibraryManagement.API.Entities;
 using LibraryManagement.API.Errors;
 using LibraryManagement.API.Extensions;
 using LibraryManagement.API.Filters;
@@ -10,6 +11,7 @@ using LibraryManagement.API.RequestParameters;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
+using System.Security.Claims;
 
 namespace LibraryManagement.API.Endpoints;
 
@@ -23,32 +25,47 @@ public static class MembersEndpoints
 
         group.MapGet("/{id:int}/loans", GetLoans)
             .WithName("GetLoans")
-            .Produces<ReadMemberDto>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .RequireAuthorization();
 
         group.MapGet("/", GetAll)
             .WithName("GetMembers")
-            .Produces<List<ReadMemberDto>>(StatusCodes.Status200OK);
+            .Produces<List<ReadMemberDto>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .RequireAuthorization(Roles.Librarian);
 
         group.MapGet("/{id:int}", GetById)
             .WithName("GetMemberById")
             .Produces<ReadMemberDto>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .RequireAuthorization(Roles.Librarian);
 
         group.MapPut("/{id:int}", Update)
             .AddEndpointFilter<ValidationFilter<UpdateMemberDto>>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .RequireAuthorization(Roles.Librarian);
 
         group.MapDelete("/{id:int}", Delete)
                 .WithName("DeleteMember")
                 .ProducesProblem(StatusCodes.Status409Conflict)
-                .ProducesProblem(StatusCodes.Status404NotFound);
+                .ProducesProblem(StatusCodes.Status404NotFound)
+                .ProducesProblem(StatusCodes.Status401Unauthorized)
+                .ProducesProblem(StatusCodes.Status403Forbidden)
+                .RequireAuthorization(Roles.Librarian);
 
         group.MapPatch("{id:int}/restore", Restore)
-                .ProducesProblem(StatusCodes.Status404NotFound);
+                .ProducesProblem(StatusCodes.Status404NotFound)
+                .ProducesProblem(StatusCodes.Status401Unauthorized)
+                .ProducesProblem(StatusCodes.Status403Forbidden)
+                .RequireAuthorization(Roles.Librarian);
 
 
     }
@@ -91,10 +108,15 @@ public static class MembersEndpoints
     }
 
     private static async Task<Results<Ok<List<ReadLoanDto>>, ProblemHttpResult>> GetLoans(
-    int id,
-    LibraryDbContext dbContext,
-    LoanMapper mapper)
+                int id,
+                LibraryDbContext dbContext,
+                LoanMapper mapper,
+                ClaimsPrincipal claimsPrincipal)
     {
+
+        var currentUserId = claimsPrincipal.FindFirstValue(ClaimTypes.NameIdentifier);
+        var isLibrarian = claimsPrincipal.IsInRole(Roles.Librarian);
+
         var member = await dbContext.Members.FindAsync(id);
 
         if (member is null)
@@ -102,6 +124,11 @@ public static class MembersEndpoints
             return TypedResults.Problem(
                 detail: $"A member with ID {id} was not found.",
                 statusCode: StatusCodes.Status404NotFound);
+        }
+
+        if (!isLibrarian && member.UserId != currentUserId)
+        {
+            return MemberErrors.Forbidden();
         }
 
         var loans = await dbContext.Loans

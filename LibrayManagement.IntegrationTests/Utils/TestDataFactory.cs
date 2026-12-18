@@ -134,13 +134,14 @@ public class TestDataFactory
     public async Task<ReadMemberDto> CreateMemberAsync(
         string firstName = "Jane",
         string lastName = "Smith",
-        string password = "Pa$$word123")
+        string password = "Pa$$word123",
+        string email = "")
     {
-        var registerDto = new RegisterMemeberUserDto
+        var registerDto = new RegisterMemberUserDto
         {
             FirstName = firstName,
             LastName = lastName,
-            Email = GetRandomEmail(),
+            Email = email == string.Empty ?  GetRandomEmail() :  email,
             Password = password
         };
 
@@ -159,6 +160,7 @@ public class TestDataFactory
     {
         return $"j@{RandomNumberGenerator.GetInt32(100, 999)}.com";
     }
+
     public async Task<ReadMemberDto> CreateInactiveMemberAsync(
         string firstName = "Jane",
         string lastName = "Smith")
